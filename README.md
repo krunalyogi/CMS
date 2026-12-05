@@ -1,36 +1,35 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Gunivan — college management (frontend demo)
 
-## Getting Started
+A frontend-only, fully interactive demo of the Gunivan college management system. There is no backend: all data lives in the browser (`localStorage`, shared across tabs; who is signed in is per tab). Business rules run in `src/lib/domain` exactly where a server would enforce them.
 
-First, run the development server:
+## Run
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+npm install
+npm run dev          # http://localhost:3000
+npm run build && npm start -p 3300
+BASE_URL=http://localhost:3300 npm run test:e2e
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Demo accounts (password `Demo@2026pass`)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Role | Email |
+| --- | --- |
+| Student | aarav.mehta@gunivan.example |
+| Teacher (class coordinator, Section A) | meera.iyer@gunivan.example |
+| HOD | rajiv.nair@gunivan.example |
+| Admin | ananya.rao@gunivan.example |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The demo clock (top bar, "Demo") starts at Thu 3 Dec 2026, 09:10. Use it to open classes, miss classes and lock registers. "Reset demo data" restores the starting state.
 
-## Learn More
+## Try the QR flow with two tabs
+1. Tab A: sign in as the student, open **QR check-in**, register this device.
+2. Tab B: sign in as Dr. Meera Iyer, **Classes → Start**, open the register.
+3. Tab A: **Show my QR code**, then **Copy code text**. Tab B: paste, **Verify code**, then **Confirm present**.
 
-To learn more about Next.js, take a look at the following resources:
+The code is signed by a non-extractable WebCrypto key in IndexedDB, lasts 30 s, works once, and attendance is only created after the teacher confirms.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## What is real and what is simulated
+Real in the demo: the rules (state machine, conflict checks, routing, escalation, locking, rank maths, capacity, atomic submit). Simulated: persistence (browser storage instead of a database), email, and the scheduled job that marks classes missed (it runs when the demo clock moves).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Everything institution-specific is in `src/config.ts`.

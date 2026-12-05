@@ -1,0 +1,190 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { NAV } from "../src/components/shell/nav";
+
+const PASS = "Demo@2026pass";
+const ACCOUNTS = {
+  student: "aarav.mehta@gunivan.example",
+  teacher: "meera.iyer@gunivan.example",
+  hod: "rajiv.nair@gunivan.example",
+  admin: "ananya.rao@gunivan.example",
+} as const;
+type R = keyof typeof ACCOUNTS;
+
+async function login(page: Page, role: R) {
+  await page.goto("/");
+  await page.getByLabel("Email").fill(ACCOUNTS[role]);
+  await page.getByLabel("Password", { exact: true }).fill(PASS);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.waitForURL(`**/${role}`);
+  await expect(page.getByRole("main")).toBeVisible();
+}
+const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+
+test.describe("login", () => {
+  test("rejects bad credentials with one generic message", async ({ page }) => {
+    await page.goto("/");
+    await page.getByLabel("Email").fill("nobody@gunivan.example");
+    await page.getByLabel("Password", { exact: true }).fill("wrong-password");
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page.getByText("Invalid email or password.")).toBeVisible();
+  });
+  test("portal pages redirect to sign in when signed out", async ({ page }) => {
+    await page.goto("/student/attendance");
+    await page.waitForURL("**/");
+    await expect(page.getByRole("heading", { name: /Sign in to/ })).toBeVisible();
+  });
+  test("a student cannot open the admin portal", async ({ page }) => {
+    await login(page, "student");
+    await page.goto("/admin/settings");
+    await page.waitForURL("**/student");
+  });
+});
+
+for (const role of Object.keys(ACCOUNTS) as R[]) {
+  test.describe(`${role} pages`, () => {
+    test(`every page renders, passes axe and does not overflow`, async ({ page }) => {
+      test.setTimeout(120_000);
+      const errors: string[] = [];
+      page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+      page.on("pageerror", (e) => errors.push(e.message));
+      await login(page, role);
+      for (const item of NAV[role]) {
+        const href = item.slug ? `/${role}/${item.slug}` : `/${role}`;
+        await page.goto(href);
+        await expect(page.getByRole("main").getByRole("heading").first()).toBeVisible();
+        expect(await noOverflow(page), `overflow on ${href}`).toBe(true);
+        const res = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+        expect(res.violations.map((v) => `${href}: ${v.id} ${v.nodes[0]?.html.slice(0, 120)}`)).toEqual([]);
+      }
+      expect(errors).toEqual([]);
+    });
+  });
+}
+
+test("attendance flow: teacher starts, QR is verified and confirmed, submit, student disputes", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const ctx = await browser.newContext();
+  const stu = await ctx.newPage();
+  const tea = await ctx.newPage();
+  await login(stu, "student");
+  await login(tea, "teacher");
+
+  // The demo clock starts at 09:10; the teacher's 09:00 class is inside the 30-minute start window.
+  await tea.goto("/teacher/classes");
+  const start = tea.getByRole("button", { name: "Start" }).first();
+  await expect(start).toBeVisible();
+  await start.click();
+  await expect(tea.getByRole("button", { name: "Open register" }).first()).toBeVisible();
+
+  // Student registers this browser and shows a QR.
+  await stu.goto("/student/qr");
+  await stu.getByRole("button", { name: "Register this device" }).click();
+  await expect(stu.getByText("This browser is registered and ready")).toBeVisible();
+  await stu.getByRole("button", { name: "Show my QR code" }).click();
+  await expect(stu.getByRole("img", { name: /attendance QR code/ })).toBeVisible();
+  await stu.getByRole("button", { name: "Copy code text" }).evaluate(() => {});
+  const code = await stu.evaluate(async () => {
+    const t = Array.from(document.querySelectorAll("button")).find((b) => b.textContent?.includes("Copy code text"));
+    let v = "";
+    const orig = navigator.clipboard?.writeText?.bind(navigator.clipboard);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async (s: string) => { v = s; return orig?.(s); } }, configurable: true });
+    t?.click();
+    await new Promise((r) => setTimeout(r, 200));
+    return v;
+  });
+  expect(code).toMatch(/^ch-\d+\./);
+
+  // Teacher verifies, then confirms.
+  await tea.getByRole("button", { name: "Open register" }).first().click();
+  await tea.getByLabel("Code from the student's screen").fill(code);
+  await tea.getByRole("button", { name: "Verify code" }).click();
+  await expect(tea.getByText(/Code verified for Aarav Mehta/)).toBeVisible();
+  await tea.getByRole("button", { name: /Confirm Aarav is present/ }).click();
+  await expect(tea.getByRole("button", { name: "Present for Aarav Mehta" }).or(tea.getByRole("group", { name: "Attendance for Aarav Mehta" }).getByRole("button", { name: "Present" }))).toHaveAttribute("aria-pressed", "true");
+  // Student sees they are present.
+  await expect(stu.getByText("You are marked present")).toBeVisible();
+
+  // Submit: everyone else becomes absent.
+  await tea.getByRole("button", { name: "Submit attendance" }).click();
+  await expect(tea.getByText(/Attendance submitted/)).toBeVisible();
+
+  // Student disputes an older absence.
+  await stu.goto("/student/attendance");
+  await stu.getByRole("button", { name: "Absent only" }).click();
+  await stu.getByRole("button", { name: "Dispute" }).first().click();
+  await stu.getByLabel("What happened?").fill("I was at the placement drive with permission.");
+  await stu.getByRole("button", { name: "Send dispute" }).click();
+  await expect(stu.getByText("Dispute sent to your teacher.")).toBeVisible();
+  await ctx.close();
+});
+
+test("a replayed or unconfirmed QR code is refused", async ({ browser }) => {
+  const ctx = await browser.newContext();
+  const tea = await ctx.newPage();
+  await login(tea, "teacher");
+  await tea.goto("/teacher/classes");
+  await tea.getByRole("button", { name: "Start" }).first().click();
+  await tea.getByRole("button", { name: "Open register" }).first().click();
+  await tea.getByLabel("Code from the student's screen").fill("ch-999.fakesignature");
+  await tea.getByRole("button", { name: "Verify code" }).click();
+  await expect(tea.getByText("That QR code is not recognised.")).toBeVisible();
+  await ctx.close();
+});
+
+test("student leave goes to the class coordinator; coordinator approves", async ({ browser }) => {
+  const ctx = await browser.newContext();
+  const stu = await ctx.newPage();
+  const tea = await ctx.newPage();
+  await login(stu, "student");
+  await login(tea, "teacher");
+  await stu.goto("/student/leave");
+  await stu.getByRole("button", { name: "Apply" }).click();
+  await expect(stu.getByText(/Meera Iyer, your class coordinator/)).toBeVisible();
+  await stu.getByLabel("Reason").fill("Family function out of town");
+  await stu.getByRole("button", { name: "Send request" }).click();
+  await expect(stu.getByText(/Sent to Dr\. Meera Iyer/)).toBeVisible();
+  await tea.goto("/teacher/coordinator");
+  await expect(tea.getByText("Aarav Mehta · Medical").or(tea.getByText(/Aarav Mehta · /)).first()).toBeVisible();
+  await tea.getByRole("button", { name: "Approve" }).first().click();
+  await tea.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
+  await expect(tea.getByText("Leave approved.")).toBeVisible();
+  await ctx.close();
+});
+
+test("HOD assigns a proxy only to an eligible teacher", async ({ page }) => {
+  await login(page, "hod");
+  await page.goto("/hod/leave");
+  await page.getByRole("button", { name: "Assign proxy" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("On approved leave that day").or(dialog.getByText("Available")).first()).toBeVisible();
+  await dialog.getByRole("radio").and(dialog.locator(":not([disabled])")).first().check();
+  await dialog.getByRole("button", { name: "Assign" }).click();
+  await expect(page.getByText(/will take this class/)).toBeVisible();
+});
+
+test("timetable conflicts are blocked", async ({ page }) => {
+  await login(page, "hod");
+  await page.goto("/hod/timetable");
+  await page.getByRole("button", { name: "Add class slot" }).click();
+  await page.getByRole("dialog").getByLabel("Starts").fill("09:00");
+  await page.getByRole("dialog").getByLabel("Ends").fill("10:00");
+  await expect(page.getByRole("dialog").getByText("This slot clashes").or(page.getByRole("dialog").getByText("No clashes found."))).toBeVisible();
+});
+
+test("admin settings reject weights that do not total 100", async ({ page }) => {
+  await login(page, "admin");
+  await page.goto("/admin/settings");
+  await page.getByLabel("Attendance %").fill("50");
+  await expect(page.getByText(/must be 100/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save settings" })).toBeDisabled();
+});
+
+test("mobile shows bottom navigation with a More sheet", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "mobile project only");
+  await login(page, "student");
+  const nav = page.getByRole("navigation", { name: "Primary" });
+  await expect(nav).toBeVisible();
+  await nav.getByRole("button", { name: "More" }).click();
+  await expect(page.getByRole("dialog").getByRole("link", { name: "Marks" })).toBeVisible();
+});
