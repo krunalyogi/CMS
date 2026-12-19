@@ -274,7 +274,7 @@ function Frame({ role, children }: { role: Role; children: ReactNode }) {
   return (
     <div className="min-h-dvh lg:pl-64">
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 lg:block"><Sidebar role={role} items={items} path={path} d={d} /></aside>
-      <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-surface/95 px-3 py-2 backdrop-blur sm:gap-3 sm:px-6">
+      <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-surface px-3 py-2 sm:gap-3 sm:px-6">
         <span className="grid size-9 place-items-center rounded-lg bg-[#0f1f4d] text-white lg:hidden"><GraduationCap aria-hidden className="size-5" /></span>
         <span className="text-[15px] font-semibold lg:hidden">{site.product}</span>
         <SearchBox role={role} items={items} d={d} me={me} />

@@ -58,7 +58,7 @@ export function LoginView() {
           <h1 className="max-w-md text-4xl font-semibold leading-tight">Attendance you can trust. Records nobody has to chase.</h1>
           <p className="mt-4 max-w-md text-lg text-white/75">{site.tagline}</p>
           <ul className="mt-8 space-y-3 text-white/85">
-            {["Device-bound QR check-in, confirmed by the teacher", "Disputes that escalate teacher → coordinator → HOD", "Timetable, leave and proxy classes without clashes", "A fair, transparent Playground leaderboard"].map((t) => (
+            {["Device-bound QR check-in, confirmed by the teacher", "Disputes decided by the teacher and class coordinator", "Timetable, leave and proxy classes without clashes", "A fair, transparent Playground leaderboard"].map((t) => (
               <li key={t} className="flex items-start gap-3"><ShieldCheck aria-hidden className="mt-1 size-4 shrink-0 text-[#7fa6ff]" />{t}</li>
             ))}
           </ul>

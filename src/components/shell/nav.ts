@@ -1,5 +1,5 @@
 import {
-  Bell, BookOpenCheck, CalendarClock, CalendarDays, ClipboardCheck, ClipboardList, FileBarChart, FileClock, GraduationCap, LayoutDashboard, Layers, Megaphone, MessageSquareWarning, QrCode, ScrollText, Settings2, ShieldCheck, Trophy, UserCog, UserRound, UsersRound, Plane, Network, ListChecks, UserCheck,
+  Bell, BookOpenCheck, CalendarClock, CalendarDays, ClipboardCheck, ClipboardList, FileBarChart, FileClock, GraduationCap, LayoutDashboard, Layers, Megaphone, MessageSquareWarning, QrCode, ScrollText, Settings2, ShieldCheck, Trophy, UserCog, UserRound, UsersRound, Plane, Network, UserCheck,
 } from "lucide-react";
 import type { ComponentType } from "react";
 import type { LucideProps } from "lucide-react";
@@ -41,11 +41,9 @@ export const NAV: Record<Role, NavItem[]> = {
   ],
   hod: [
     { slug: "", label: "Dashboard", icon: LayoutDashboard, primary: true },
-    { slug: "attendance", label: "Attendance", icon: ClipboardCheck, primary: true },
     { slug: "leave", label: "Leave & proxy", icon: Plane, primary: true },
     { slug: "timetable", label: "Timetable", icon: CalendarClock, primary: true },
-    { slug: "disputes", label: "Disputes & corrections", icon: ListChecks },
-    { slug: "people", label: "People", icon: UsersRound },
+    { slug: "people", label: "People", icon: UsersRound, primary: true },
     { slug: "reports", label: "Reports", icon: FileBarChart },
     { slug: "announcements", label: "Announcements", icon: Megaphone },
     { slug: "notifications", label: "Notifications", icon: Bell },

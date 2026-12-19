@@ -118,7 +118,7 @@ function DisputeModal({ sessionId, onClose }: { sessionId: string | null; onClos
     <Modal open={!!s} onClose={onClose} title="Dispute this record">
       {s ? (
         <div className="space-y-4">
-          <p>{subjectOf(d, s)?.name} · {fmtShort(s.date)} · {s.start}. Recorded as <strong>{rec ? ATT_LABEL[rec.status] : "—"}</strong>. It goes to {nameOf(d, s.actualTeacherId)} first, then your coordinator and HOD if needed.</p>
+          <p>{subjectOf(d, s)?.name} · {fmtShort(s.date)} · {s.start}. Recorded as <strong>{rec ? ATT_LABEL[rec.status] : "—"}</strong>. It goes to {nameOf(d, s.actualTeacherId)} first, then your class coordinator if needed.</p>
           <Field label="What happened?" hint="At least 10 characters."><Textarea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} /></Field>
           <div className="flex justify-end gap-2"><Btn variant="secondary" onClick={onClose}>Cancel</Btn><Btn onClick={() => { if (done(disputes.raise(s.id, reason))) { setReason(""); onClose(); } }}>Send dispute</Btn></div>
         </div>
@@ -204,7 +204,7 @@ export function StudentAttendance() {
   );
 }
 
-const STAGES = ["TEACHER", "CLASS_COORDINATOR", "HOD"] as const;
+const STAGES = ["TEACHER", "CLASS_COORDINATOR"] as const;
 const STAGE_LABEL = { TEACHER: "Teacher", CLASS_COORDINATOR: "Class coordinator", HOD: "HOD", STUDENT: "You" } as const;
 export function StudentDisputes() {
   const { d, me } = useCtx();
@@ -212,7 +212,7 @@ export function StudentDisputes() {
   const corrections = d.corrections.filter((c) => c.studentId === me.id);
   return (
     <>
-      <PageHeader title="Disputes" subtitle="Raise a dispute from your attendance history. It escalates teacher → class coordinator → HOD." />
+      <PageHeader title="Disputes" subtitle="Raise a dispute from your attendance history. Your teacher decides first; your class coordinator has the final say." />
       {mine.length === 0 ? <Card><Empty icon={Flag} title="No disputes">If a record looks wrong, open Attendance and press Dispute.</Empty></Card> : (
         <ul className="space-y-4">
           {mine.map((x) => {

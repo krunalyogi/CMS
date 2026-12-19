@@ -48,7 +48,10 @@ export type ClassSession = {
 
 export type AttendanceStatus = "PRESENT" | "ABSENT" | "EXCUSED";
 export type AttendanceSource = "QR" | "MANUAL" | "AUTO_ABSENT" | "CORRECTION" | "SEED";
-export type AttendanceRecord = { sessionId: string; studentId: string; status: AttendanceStatus; source: AttendanceSource; by: string; at: string; note?: string };
+/** Why a teacher marked someone present by hand instead of by QR. */
+export const MANUAL_REASONS = ["Phone not available", "Network or app problem", "QR code not working", "Other"] as const;
+export type ManualReason = (typeof MANUAL_REASONS)[number];
+export type AttendanceRecord = { sessionId: string; studentId: string; status: AttendanceStatus; source: AttendanceSource; by: string; at: string; note?: string; reason?: ManualReason };
 
 export type Device = { id: string; studentId: string; label: string; publicJwk?: JsonWebKey; registeredAt: string; /** Matches the key held in this browser's IndexedDB. */ thisBrowser?: boolean };
 export type Challenge = { id: string; studentId: string; sessionId: string; deviceId: string; nonce: string; expiresAt: number; verified: boolean; verifiedAt?: number; consumed: boolean; signature: string };
@@ -70,7 +73,7 @@ export type Leave = {
   note?: string;
 };
 
-export type DisputeStage = "TEACHER" | "CLASS_COORDINATOR" | "HOD";
+export type DisputeStage = "TEACHER" | "CLASS_COORDINATOR";
 export type Dispute = {
   id: string;
   studentId: string;

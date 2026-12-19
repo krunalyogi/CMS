@@ -5,14 +5,14 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Badge, Card, CardHeader, PageHeader, StatCard, cx } from "@/components/ui/card";
 import { Bar } from "@/components/ui/charts";
-import { Btn, Callout, DataTable, Empty, Field, Input, Modal, Segmented, Select, Td, Textarea, done } from "@/components/ui/kit";
+import { Btn, Callout, DataTable, Empty, Field, Input, Modal, Segmented, Select, Td, Textarea, done, toast } from "@/components/ui/kit";
 import { getState } from "@/lib/domain/core";
-import { disputes, qr, sessions, stageReviewer } from "@/lib/domain/actions-attendance";
+import { correctionApprover, disputes, qr, sessions, stageReviewer } from "@/lib/domain/actions-attendance";
 import { assignments, leaves, marks } from "@/lib/domain/actions-academic";
 import { verifyDeviceSignature } from "@/lib/domain/device-key";
 import { DEMO_TODAY, addDays, fmtDate, fmtShort } from "@/lib/domain/dates";
-import { byId, coordinatedSections, currentSectionOf, effectiveStatus, eligibleStudents, nameOf, recordFor, sectionLabel, subjectName, tally } from "@/lib/domain/rules";
-import type { AttendanceStatus, ClassSession } from "@/lib/domain/types";
+import { byId, coordinatedSections, coordinatorOf, currentSectionOf, effectiveStatus, eligibleStudents, nameOf, recordFor, sectionLabel, subjectName, tally } from "@/lib/domain/rules";
+import { MANUAL_REASONS, type AttendanceStatus, type ClassSession, type DemoState, type ManualReason } from "@/lib/domain/types";
 import { ATT_LABEL, ATT_TONE, SessionRow, WeekTimetable, pctTone, roomOf, subjectOf } from "./parts";
 import { AnnouncementsView, LEAVE_TONE, MyLeaves, NotificationsView, ProfileView, titleCase, useCtx } from "./shared";
 
@@ -123,7 +123,11 @@ function ClassRegister({ s, onClose }: { s: ClassSession; onClose: () => void })
   const [zero, setZero] = useState(false);
   const present = roster.filter((u) => recordFor(d, s.id, u.id)?.status === "PRESENT").length;
   const marked = roster.filter((u) => recordFor(d, s.id, u.id)).length;
-  const set = (id: string, v: AttendanceStatus) => sessions.mark(s.id, id, v);
+  const [reason, setReason] = useState<ManualReason>(MANUAL_REASONS[0]);
+  const set = (id: string, v: AttendanceStatus) => {
+    const r = sessions.mark(s.id, id, v, reason);
+    if (!r.ok) toast(r.message, "err");
+  };
   const submit = (confirmZero = false) => {
     const r = sessions.submit(s.id, { confirmZeroPresent: confirmZero });
     if (!r.ok && r.code === "CONFIRM_ZERO_PRESENT") return setZero(true);
@@ -133,6 +137,11 @@ function ClassRegister({ s, onClose }: { s: ClassSession; onClose: () => void })
     <div className="space-y-4">
       <p className="text-muted">{subjectOf(d, s)?.name} · {sectionLabel(d, s.sectionId)} · {fmtShort(s.date)} {s.start}–{s.end} · {roomOf(d, s)}</p>
       {editable ? <QrConfirm /> : <Callout tone={st === "LOCKED" ? "warn" : "info"}>{st === "LOCKED" ? "This register is locked. Changes need HOD approval." : "Submitted. You can request a correction for any student; the HOD approves it."}</Callout>}
+      {editable ? (
+        <Field label="Reason when you mark someone present by hand" hint="Applies to the Present buttons below. QR check-in needs no reason.">
+          <Select value={reason} onChange={(e) => setReason(e.target.value as ManualReason)}>{MANUAL_REASONS.map((r) => <option key={r}>{r}</option>)}</Select>
+        </Field>
+      ) : null}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-semibold tabular-nums">{present} present · {roster.length - present} {editable ? "not present yet" : "absent"} · {roster.length} students</p>
         {editable ? <Btn size="sm" variant="secondary" onClick={() => roster.forEach((u) => !recordFor(d, s.id, u.id) && set(u.id, "PRESENT"))}>Mark unmarked as present</Btn> : null}
@@ -142,7 +151,7 @@ function ClassRegister({ s, onClose }: { s: ClassSession; onClose: () => void })
           const rec = recordFor(d, s.id, u.id);
           return (
             <li key={u.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
-              <div className="min-w-0 flex-1"><p className="truncate font-medium">{u.name}</p><p className="text-xs text-muted">{u.roll}{rec?.source === "QR" ? " · QR" : rec?.source === "CORRECTION" ? " · corrected" : ""}</p></div>
+              <div className="min-w-0 flex-1"><p className="truncate font-medium">{u.name}</p><p className="text-xs text-muted">{u.roll}{rec?.source === "QR" ? " · QR" : rec?.source === "CORRECTION" ? " · corrected" : rec?.reason ? ` · by hand: ${rec.reason}` : ""}</p></div>
               {editable ? (
                 <div role="group" aria-label={`Attendance for ${u.name}`} className="flex gap-1">
                   {(["PRESENT", "ABSENT", "EXCUSED"] as const).map((v) => (
@@ -443,22 +452,28 @@ export function TeacherAssignments() {
 }
 
 /* ───────────── disputes (teacher and coordinator reviews) ───────────── */
+/** Escalation needs a different teacher who coordinates the section. */
+const coordinatedElsewhere = (d: DemoState, sectionId: string, meId: string) => {
+  const cc = coordinatorOf(d, sectionId);
+  return !!cc && cc !== meId;
+};
 export function ReviewDisputes() {
   const { d, me } = useCtx();
   const [act, setAct] = useState<{ id: string; action: "ACCEPT" | "REJECT" | "ESCALATE" } | null>(null);
   const [note, setNote] = useState("");
   const open = d.disputes.filter((x) => x.status === "OPEN" && stageReviewer(d, x.id) === me.id);
   const mine = d.corrections.filter((c) => c.requestedBy === me.id);
+  const toApprove = d.corrections.filter((c) => c.status === "PENDING" && me.id === correctionApprover(d, byId(d.sessions, c.sessionId)!.sectionId, c.requestedBy).userId);
   const dp = byId(d.disputes, act?.id);
   const LABEL = { ACCEPT: "Accept dispute", REJECT: "Reject dispute", ESCALATE: "Escalate" } as const;
   return (
     <>
-      <PageHeader title="Disputes" subtitle="Students can challenge an absent or excused record. You decide, or pass it up." />
+      <PageHeader title="Disputes" subtitle="Students can challenge an absent or excused record. The class teacher decides first; the class coordinator has the final say." />
       {open.length === 0 ? <Card><Empty icon={CheckCircle2} title="Nothing to review">New disputes assigned to you appear here.</Empty></Card> : (
         <ul className="space-y-3">
           {open.map((x) => {
             const s = byId(d.sessions, x.sessionId)!;
-            const stage = x.stage === "TEACHER" ? "as the class teacher" : x.stage === "CLASS_COORDINATOR" ? "as class coordinator" : "as HOD";
+            const stage = x.stage === "TEACHER" ? "as the class teacher" : "as class coordinator (final decision)";
             return (
               <li key={x.id}>
                 <Card className="space-y-3">
@@ -471,7 +486,7 @@ export function ReviewDisputes() {
                   <div className="flex flex-wrap gap-2">
                     <Btn onClick={() => { setAct({ id: x.id, action: "ACCEPT" }); setNote(""); }}>Accept</Btn>
                     <Btn variant="secondary" onClick={() => { setAct({ id: x.id, action: "REJECT" }); setNote(""); }}>Reject</Btn>
-                    {x.stage !== "HOD" ? <Btn variant="ghost" onClick={() => { setAct({ id: x.id, action: "ESCALATE" }); setNote(""); }}>Escalate</Btn> : null}
+                    {x.stage === "TEACHER" && coordinatedElsewhere(d, s.sectionId, me.id) ? <Btn variant="ghost" onClick={() => { setAct({ id: x.id, action: "ESCALATE" }); setNote(""); }}>Escalate</Btn> : null}
                   </div>
                 </Card>
               </li>
@@ -479,6 +494,22 @@ export function ReviewDisputes() {
           })}
         </ul>
       )}
+      {toApprove.length ? (
+        <Card>
+          <CardHeader title={`Corrections waiting for your approval (${toApprove.length})`} />
+          <ul className="divide-y divide-line">
+            {toApprove.map((c) => {
+              const s = byId(d.sessions, c.sessionId)!;
+              return (
+                <li key={c.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
+                  <div className="min-w-0"><p className="font-semibold">{nameOf(d, c.studentId)} → {titleCase(c.toStatus)}</p><p className="text-muted">{subjectOf(d, s)?.name} · {fmtShort(s.date)} · requested by {nameOf(d, c.requestedBy)}</p><p className="text-xs text-muted">“{c.reason}”</p></div>
+                  <div className="flex gap-2"><Btn size="sm" onClick={() => done(disputes.decideCorrection(c.id, true))}>Approve</Btn><Btn size="sm" variant="secondary" onClick={() => done(disputes.decideCorrection(c.id, false))}>Decline</Btn></div>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      ) : null}
       {mine.length ? (
         <Card>
           <CardHeader title="Corrections you requested" />

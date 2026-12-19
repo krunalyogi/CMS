@@ -1,19 +1,16 @@
 "use client";
 
-import { AlertTriangle, ClipboardCheck, Download, FileBarChart, Flag, Plane, Plus, Search, UsersRound } from "lucide-react";
+import { CalendarClock, Download, Plane, Plus, Search, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Badge, Card, CardHeader, PageHeader, StatCard } from "@/components/ui/card";
-import { Bar } from "@/components/ui/charts";
 import { Btn, Callout, DataTable, Empty, Field, Input, Modal, Select, Td, Textarea, done } from "@/components/ui/kit";
-import { disputes, stageReviewer } from "@/lib/domain/actions-attendance";
 import { leaves, proxies, slotsApi } from "@/lib/domain/actions-academic";
 import { DEMO_TODAY, dayName, fmtDate, fmtShort } from "@/lib/domain/dates";
-import { byId, currentSectionOf, effectiveStatus, nameOf, proxyEligibility, sectionLabel, sessionsNeedingProxy, slotConflicts, subjectName, tally } from "@/lib/domain/rules";
-import type { DemoState, User } from "@/lib/domain/types";
-import { SessionRow, WeekTimetable, downloadCsv, pctTone, subjectOf } from "./parts";
+import { byId, currentSectionOf, effectiveStatus, nameOf, proxyEligibility, sectionLabel, sessionsNeedingProxy, slotConflicts, subjectName } from "@/lib/domain/rules";
+import type { User } from "@/lib/domain/types";
+import { SessionRow, WeekTimetable, downloadCsv, subjectOf } from "./parts";
 import { AnnouncementsView, LEAVE_TONE, NotificationsView, ProfileView, titleCase, useCtx } from "./shared";
-import { ReviewDisputes } from "./teacher";
 
 function useDept() {
   const { d, me } = useCtx();
@@ -23,104 +20,27 @@ function useDept() {
   const teachers = d.users.filter((u) => (u.role === "teacher" || u.role === "hod") && u.deptId === me.deptId);
   return { d, me, programs, sections, students, teachers };
 }
-const avgPct = (d: DemoState, ids: string[]) => {
-  const vals = ids.map((id) => tally(d, id).pct).filter((x): x is number => x !== null);
-  return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
-};
 
 /* ───────────── dashboard ───────────── */
 export function HodDashboard() {
   const { d, me, sections, students, teachers } = useDept();
-  const avg = avgPct(d, students.map((s) => s.id));
-  const low = students.filter((s) => (tally(d, s.id).pct ?? 100) < 75);
   const pendingLeave = d.leaves.filter((l) => l.routedTo === me.id && l.status === "PENDING");
   const proxyNeeded = sessionsNeedingProxy(d, me.deptId);
-  const toReview = d.disputes.filter((x) => x.status === "OPEN" && stageReviewer(d, x.id) === me.id);
-  const corrections = d.corrections.filter((c) => c.status === "PENDING" && byId(d.users, byId(d.sessions, c.sessionId)?.scheduledTeacherId)?.deptId === me.deptId);
   const today = d.sessions.filter((s) => s.date === DEMO_TODAY && byId(d.users, s.scheduledTeacherId)?.deptId === me.deptId).sort((a, b) => a.start.localeCompare(b.start));
   return (
     <>
       <PageHeader title={byId(d.departments, me.deptId)?.name ?? "Department"} subtitle={`${me.name} · ${fmtShort(DEMO_TODAY)}`} />
       {proxyNeeded.length ? <Callout tone="warn" title={`${proxyNeeded.length} upcoming ${proxyNeeded.length === 1 ? "class has" : "classes have"} no teacher`}>Teachers on approved leave still own these classes. <Link href="/hod/leave" className="font-semibold underline">Assign proxies</Link></Callout> : null}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={ClipboardCheck} label="Average attendance" value={avg === null ? "—" : `${avg}%`} note={`${students.length} students`} tone={avg === null ? "blue" : pctTone(avg) === "green" ? "green" : pctTone(avg) === "amber" ? "amber" : "red"} />
-        <StatCard icon={AlertTriangle} label="Below 75%" value={low.length} note="Students at risk" tone={low.length ? "red" : "green"} />
-        <StatCard icon={Plane} label="Leave to approve" value={pendingLeave.length} note={`${proxyNeeded.length} classes need cover`} tone={pendingLeave.length ? "amber" : "green"} />
-        <StatCard icon={Flag} label="Disputes & corrections" value={toReview.length + corrections.length} note="Waiting for you" tone={toReview.length + corrections.length ? "amber" : "green"} />
+        <StatCard icon={UsersRound} label="Students" value={students.length} note={`${sections.length} sections`} tone="blue" />
+        <StatCard icon={UsersRound} label="Teachers" value={teachers.length} note="In the department" tone="violet" />
+        <StatCard icon={Plane} label="Leave to approve" value={pendingLeave.length} note={pendingLeave.length ? "Waiting for you" : "All clear"} tone={pendingLeave.length ? "amber" : "green"} />
+        <StatCard icon={CalendarClock} label="Classes needing cover" value={proxyNeeded.length} note={proxyNeeded.length ? "Assign a proxy" : "Every class has a teacher"} tone={proxyNeeded.length ? "red" : "green"} />
       </div>
-      <div className="grid gap-6 xl:grid-cols-3">
-        <Card className="xl:col-span-2">
-          <CardHeader title="Department classes today" href="/hod/timetable" action="Timetable" />
-          {today.length === 0 ? <Empty icon={ClipboardCheck} title="No classes today" /> : <ul className="divide-y divide-line">{today.map((s) => <SessionRow key={s.id} d={d} s={s} who="section" />)}</ul>}
-        </Card>
-        <Card>
-          <CardHeader title="Attendance by section" href="/hod/attendance" action="Analytics" />
-          <ul className="space-y-3">
-            {sections.map((sec) => {
-              const ids = students.filter((s) => currentSectionOf(d, s.id) === sec.id).map((s) => s.id);
-              const p = avgPct(d, ids);
-              return <li key={sec.id}><div className="mb-1 flex justify-between gap-2"><span className="truncate">{sectionLabel(d, sec.id)}</span><span className="font-semibold tabular-nums">{p === null ? "—" : `${p}%`}</span></div><Bar value={p ?? 0} tone={pctTone(p)} label={`${sectionLabel(d, sec.id)} attendance`} /></li>;
-            })}
-          </ul>
-          <p className="mt-4 text-xs text-muted">{teachers.length} teachers in the department.</p>
-        </Card>
-      </div>
-    </>
-  );
-}
-
-/* ───────────── attendance analytics ───────────── */
-export function HodAttendance() {
-  const { d, sections, students } = useDept();
-  const [sec, setSec] = useState("all");
-  const [q, setQ] = useState("");
-  const scope = students.filter((s) => (sec === "all" || currentSectionOf(d, s.id) === sec) && s.name.toLowerCase().includes(q.trim().toLowerCase()));
-  const rows = scope.map((s) => ({ s, t: tally(d, s.id) })).sort((a, b) => (a.t.pct ?? 101) - (b.t.pct ?? 101));
-  const subjects = d.subjects.filter((x) => sections.some((c) => c.programId === x.programId && c.semester === x.semester));
-  const sessionsDone = d.sessions.filter((s) => sections.some((c) => c.id === s.sectionId) && (sec === "all" || s.sectionId === sec));
-  const count = (st: string) => sessionsDone.filter((s) => effectiveStatus(d, s) === st).length;
-  return (
-    <>
-      <PageHeader title="Attendance" subtitle="Where attendance is healthy and where it is not.">
-        <Btn variant="secondary" onClick={() => downloadCsv("attendance.csv", [["Student", "Roll", "Section", "Present", "Absent", "Excused", "Percent"], ...rows.map(({ s, t }) => [s.name, s.roll ?? "", sectionLabel(d, currentSectionOf(d, s.id) ?? ""), t.present, t.absent, t.excused, t.pct ?? ""])])}><Download aria-hidden className="size-4" />Export CSV</Btn>
-      </PageHeader>
-      <div className="flex flex-wrap items-end gap-3">
-        <Field label="Section" className="min-w-52"><Select value={sec} onChange={(e) => setSec(e.target.value)}><option value="all">All sections</option>{sections.map((c) => <option key={c.id} value={c.id}>{sectionLabel(d, c.id)}</option>)}</Select></Field>
-        <Field label="Find a student" className="min-w-52 flex-1 max-w-sm"><div className="relative"><Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" /><Input value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" placeholder="Name" /></div></Field>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-4">
-        <StatCard icon={ClipboardCheck} label="Submitted" value={count("SUBMITTED") + count("LOCKED")} tone="green" />
-        <StatCard icon={UsersRound} label="Open now" value={count("ACTIVE")} tone="blue" />
-        <StatCard icon={AlertTriangle} label="Missed" value={count("MISSED")} tone={count("MISSED") ? "red" : "green"} />
-        <StatCard icon={Plane} label="Cancelled" value={count("CANCELLED")} tone="amber" />
-      </div>
-      <div className="grid gap-6 xl:grid-cols-3">
-        <Card>
-          <CardHeader title="By subject" />
-          <ul className="space-y-3">
-            {subjects.map((sub) => {
-              const vals = scope.map((s) => tally(d, s.id, { subjectId: sub.id }).pct).filter((x): x is number => x !== null);
-              const p = vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
-              return <li key={sub.id}><div className="mb-1 flex justify-between gap-2"><span className="truncate">{sub.name}</span><span className="font-semibold tabular-nums">{p === null ? "—" : `${p}%`}</span></div><Bar value={p ?? 0} tone={pctTone(p)} label={`${sub.name} average`} /></li>;
-            })}
-          </ul>
-        </Card>
-        <Card className="xl:col-span-2">
-          <CardHeader title={`Students (${rows.length})`} />
-          {rows.length === 0 ? <Empty icon={Search} title="No students match" /> : (
-            <DataTable label="Student attendance" head={["Student", "Section", "Present", "Absent", "Attendance"]}>
-              {rows.map(({ s, t }) => (
-                <tr key={s.id}>
-                  <Td><span className="font-medium">{s.name}</span><span className="block text-xs text-muted">{s.roll}</span></Td>
-                  <Td className="text-muted">{sectionLabel(d, currentSectionOf(d, s.id) ?? "")}</Td>
-                  <Td className="tabular-nums">{t.present}</Td><Td className="tabular-nums">{t.absent}</Td>
-                  <Td>{t.pct === null ? "—" : <Badge tone={pctTone(t.pct)}>{t.pct}%</Badge>}</Td>
-                </tr>
-              ))}
-            </DataTable>
-          )}
-        </Card>
-      </div>
+      <Card>
+        <CardHeader title="Department classes today" href="/hod/timetable" action="Timetable" />
+        {today.length === 0 ? <Empty icon={CalendarClock} title="No classes today" /> : <ul className="divide-y divide-line">{today.map((s) => <SessionRow key={s.id} d={d} s={s} who="section" />)}</ul>}
+      </Card>
     </>
   );
 }
@@ -254,34 +174,6 @@ export function HodTimetable() {
   );
 }
 
-/* ───────────── disputes & corrections ───────────── */
-export function HodDisputes() {
-  const { d, me } = useCtx();
-  const pending = d.corrections.filter((c) => c.status === "PENDING" && byId(d.users, byId(d.sessions, c.sessionId)?.scheduledTeacherId)?.deptId === me.deptId);
-  const decided = d.corrections.filter((c) => c.status !== "PENDING" && byId(d.users, byId(d.sessions, c.sessionId)?.scheduledTeacherId)?.deptId === me.deptId);
-  return (
-    <>
-      <ReviewDisputes />
-      <Card>
-        <CardHeader title={`Correction requests (${pending.length} pending)`} />
-        {pending.length + decided.length === 0 ? <Empty icon={Flag} title="No correction requests">Teachers and accepted disputes on locked registers appear here.</Empty> : (
-          <ul className="divide-y divide-line">
-            {[...pending, ...decided].map((c) => {
-              const s = byId(d.sessions, c.sessionId)!;
-              return (
-                <li key={c.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
-                  <div className="min-w-0"><p className="font-semibold">{nameOf(d, c.studentId)} → {titleCase(c.toStatus)}</p><p className="text-muted">{subjectOf(d, s)?.name} · {fmtShort(s.date)} · requested by {nameOf(d, c.requestedBy)}{c.source === "DISPUTE" ? " (from a dispute)" : ""}</p><p className="text-xs text-muted">“{c.reason}”</p></div>
-                  {c.status === "PENDING" ? <div className="flex gap-2"><Btn size="sm" onClick={() => done(disputes.decideCorrection(c.id, true))}>Approve</Btn><Btn size="sm" variant="secondary" onClick={() => done(disputes.decideCorrection(c.id, false))}>Decline</Btn></div> : <Badge tone={LEAVE_TONE[c.status]}>{titleCase(c.status)}</Badge>}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Card>
-    </>
-  );
-}
-
 /* ───────────── people ───────────── */
 export function HodPeople() {
   const { d, students, teachers } = useDept();
@@ -298,9 +190,9 @@ export function HodPeople() {
       <Field label="Search" className="max-w-sm"><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, email or roll number" /></Field>
       <Card>
         {list.length === 0 ? <Empty icon={Search} title="No one matches" /> : (
-          <DataTable label={titleCase(tab)} head={tab === "students" ? ["Name", "Roll", "Section", "Attendance", "Status"] : ["Name", "Email", "Classes this term", "Status"]}>
+          <DataTable label={titleCase(tab)} head={tab === "students" ? ["Name", "Roll", "Section", "Status"] : ["Name", "Email", "Classes this term", "Status"]}>
             {list.map((u) => tab === "students" ? (
-              <tr key={u.id}><Td className="font-medium">{u.name}</Td><Td>{u.roll}</Td><Td className="text-muted">{sectionLabel(d, currentSectionOf(d, u.id) ?? "")}</Td><Td className="tabular-nums">{tally(d, u.id).pct ?? "—"}{tally(d, u.id).pct === null ? "" : "%"}</Td><Td><Badge tone={u.status === "ACTIVE" ? "green" : "red"}>{titleCase(u.status)}</Badge></Td></tr>
+              <tr key={u.id}><Td className="font-medium">{u.name}</Td><Td>{u.roll}</Td><Td className="text-muted">{sectionLabel(d, currentSectionOf(d, u.id) ?? "")}</Td><Td><Badge tone={u.status === "ACTIVE" ? "green" : "red"}>{titleCase(u.status)}</Badge></Td></tr>
             ) : (
               <tr key={u.id}><Td className="font-medium">{u.name}</Td><Td className="text-muted">{u.email}</Td><Td className="tabular-nums">{d.slots.filter((s) => s.teacherId === u.id).length} weekly</Td><Td><Badge tone={u.status === "ACTIVE" ? "green" : "red"}>{titleCase(u.status)}</Badge></Td></tr>
             ))}
@@ -330,7 +222,6 @@ export function HodReports() {
           {rows.map((r) => <tr key={r.t.id}><Td className="font-medium">{r.t.name}</Td><Td className="tabular-nums">{r.taken}</Td><Td className="tabular-nums">{r.missed ? <Badge tone="red">{r.missed}</Badge> : 0}</Td><Td className="tabular-nums">{r.cancelled}</Td><Td className="tabular-nums">{r.proxyOut}</Td><Td className="tabular-nums">{r.proxyIn}</Td><Td className="tabular-nums">{r.leave}</Td></tr>)}
         </DataTable>
       </Card>
-      <Callout tone="info"><FileBarChart aria-hidden className="mr-1.5 inline size-4" />Attendance exports for students are on the Attendance page.</Callout>
     </>
   );
 }
@@ -338,10 +229,8 @@ export function HodReports() {
 export function HodViews({ slug }: { slug: string }) {
   switch (slug) {
     case "": return <HodDashboard />;
-    case "attendance": return <HodAttendance />;
     case "leave": return <HodLeave />;
     case "timetable": return <HodTimetable />;
-    case "disputes": return <HodDisputes />;
     case "people": return <HodPeople />;
     case "reports": return <HodReports />;
     case "announcements": return <AnnouncementsView role="hod" />;

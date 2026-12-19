@@ -188,3 +188,34 @@ test("mobile shows bottom navigation with a More sheet", async ({ page, isMobile
   await nav.getByRole("button", { name: "More" }).click();
   await expect(page.getByRole("dialog").getByRole("link", { name: "Marks" })).toBeVisible();
 });
+
+test("marking present by hand records the reason", async ({ browser }) => {
+  const ctx = await browser.newContext();
+  const tea = await ctx.newPage();
+  await login(tea, "teacher");
+  await tea.goto("/teacher/classes");
+  await tea.getByRole("button", { name: "Start" }).first().click();
+  await tea.getByRole("button", { name: "Open register" }).first().click();
+  await tea.getByLabel("Reason when you mark someone present by hand").selectOption("Network or app problem");
+  await tea.getByRole("group", { name: "Attendance for Aarav Mehta" }).getByRole("button", { name: "Present" }).click();
+  await expect(tea.getByText("by hand: Network or app problem")).toBeVisible();
+  await ctx.close();
+});
+
+test("HOD stays out of attendance: no attendance or dispute pages, and the coordinator decides disputes", async ({ browser }) => {
+  const ctx = await browser.newContext();
+  const hod = await ctx.newPage();
+  const coord = await ctx.newPage();
+  await login(hod, "hod");
+  await expect(hod.getByRole("link", { name: /Attendance|Disputes/ })).toHaveCount(0);
+  await hod.goto("/hod/attendance");
+  await expect(hod.getByText(/page could not be found|404/i).first()).toBeVisible();
+  await login(coord, "teacher");
+  await coord.goto("/teacher/disputes");
+  await expect(coord.getByText("final decision").first()).toBeVisible();
+  await coord.getByRole("button", { name: "Reject" }).first().click();
+  await coord.getByRole("dialog").getByLabel("Note for the student").fill("Letter is dated after the class.");
+  await coord.getByRole("dialog").getByRole("button", { name: "Reject dispute" }).click();
+  await expect(coord.getByText("Dispute rejected.")).toBeVisible();
+  await ctx.close();
+});

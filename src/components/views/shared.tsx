@@ -142,7 +142,7 @@ export function AnnouncementsView({ role }: { role: Role }) {
               <Card className="space-y-2">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <h2 className="text-[15px] font-semibold">{a.title}</h2>
-                  <Badge tone="gray">{describeAudience(d, a.audience)}</Badge>
+                  <p className="text-[13px] text-muted">{describeAudience(d, a.audience)}</p>
                 </div>
                 <p>{a.body}</p>
                 <p className="text-xs text-muted">{nameOf(d, a.authorId)} · {fmtDateTime(a.createdAt)}</p>

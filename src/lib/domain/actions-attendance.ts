@@ -1,11 +1,11 @@
 "use client";
 
 import { DEMO_PASSWORD } from "./seed";
-import { fail, good, hodOf, log, need, nid, notify, tx, type Result } from "./core";
+import { fail, good, log, need, nid, notify, tx, type Result } from "./core";
 import {
   byId, canTransition, coordinatorOf, currentSectionOf, effectiveStatus, eligibleStudents, enrolledOn, isOverdue, nameOf, recordFor,
 } from "./rules";
-import type { AttendanceStatus, Challenge, ClassSession, DemoState, User } from "./types";
+import { MANUAL_REASONS, type AttendanceStatus, type Challenge, type ClassSession, type DemoState, type ManualReason, type User } from "./types";
 
 const subjectNameOf = (d: DemoState, s: ClassSession) => byId(d.subjects, s.subjectId)?.name ?? "class";
 
@@ -202,14 +202,16 @@ export const sessions = {
       return good(undefined, "Class started. Attendance is open.");
     });
   },
-  mark(sessionId: string, studentId: string, status: AttendanceStatus) {
+  /** Marking someone present by hand needs a reason, so QR stays the default and manual use is auditable. */
+  mark(sessionId: string, studentId: string, status: AttendanceStatus, reason?: ManualReason) {
     return tx((d, me) => {
       const s = byId(d.sessions, sessionId);
       if (!s || s.actualTeacherId !== me.id) return fail("FORBIDDEN", "You are not taking this class.");
       if (s.status !== "ACTIVE") return fail("SESSION_NOT_ACTIVE", "Attendance can only be marked while the class is open.");
       if (!enrolledOn(d, studentId, s.sectionId, s.date)) return fail("NOT_ENROLLED", "This student is not enrolled in the class.");
       d.attendance = d.attendance.filter((r) => !(r.sessionId === sessionId && r.studentId === studentId));
-      d.attendance.push({ sessionId, studentId, status, source: "MANUAL", by: me.id, at: d.now });
+      if (status === "PRESENT" && (!reason || !MANUAL_REASONS.includes(reason))) return fail("REASON_REQUIRED", "Choose why this student is being marked present by hand.");
+      d.attendance.push({ sessionId, studentId, status, source: "MANUAL", by: me.id, at: d.now, ...(status === "PRESENT" ? { reason } : {}) });
       return good();
     });
   },
@@ -277,14 +279,26 @@ function applyCorrection(d: DemoState, sessionId: string, studentId: string, to:
   d.attendance.push({ sessionId, studentId, status: to, source: "CORRECTION", by, at: d.now, note: `Was ${prev?.status ?? "unmarked"}. ${why}` });
   log(d, by, "ATTENDANCE_CORRECTED", `session ${sessionId}`, `${nameOf(d, studentId)}: ${prev?.status ?? "none"} → ${to}`);
 }
-/** Who reviews a dispute right now: actual teacher → class coordinator → HOD. */
+/** Who approves a correction to a submitted/locked register: the section's class coordinator (never the requester), else an administrator. HODs are not involved in attendance. */
+export const correctionApprover = (d: DemoState, sectionId: string, requestedBy: string): { userId: string | null; role: "coordinator" | "admin" } => {
+  const cc = coordinatorOf(d, sectionId);
+  if (cc && cc !== requestedBy) return { userId: cc, role: "coordinator" };
+  return { userId: d.users.find((u) => u.role === "admin" && u.status === "ACTIVE")?.id ?? null, role: "admin" };
+};
+const canDecideCorrection = (d: DemoState, me: User, c: { sessionId: string; requestedBy: string }) => {
+  const s = byId(d.sessions, c.sessionId);
+  if (!s) return false;
+  const a = correctionApprover(d, s.sectionId, c.requestedBy);
+  return me.role === "admin" ? a.role === "admin" : a.userId === me.id;
+};
+/** Who reviews a dispute right now: the class teacher, then the class coordinator (final). */
 export const stageReviewer = (d: DemoState, disputeId: string): string | null => {
   const dp = byId(d.disputes, disputeId);
   const sess = byId(d.sessions, dp?.sessionId);
   if (!dp || !sess) return null;
   if (dp.stage === "TEACHER") return sess.actualTeacherId;
   if (dp.stage === "CLASS_COORDINATOR") return coordinatorOf(d, sess.sectionId);
-  return hodOf(d, byId(d.users, sess.scheduledTeacherId)?.deptId);
+  return null;
 };
 
 export const disputes = {
@@ -317,16 +331,14 @@ export const disputes = {
       const sess = byId(d.sessions, dp.sessionId)!;
       const at = d.now;
       if (action === "ESCALATE") {
-        if (dp.stage === "HOD") return fail("INVALID", "The HOD is the final reviewer.");
-        const next = dp.stage === "TEACHER" ? "CLASS_COORDINATOR" : "HOD";
-        // No coordinator for the section: the dispute goes straight to the HOD.
-        const target = next === "CLASS_COORDINATOR" && !coordinatorOf(d, sess.sectionId) ? "HOD" : next;
+        if (dp.stage !== "TEACHER") return fail("INVALID", "The class coordinator is the final reviewer.");
+        const cc = coordinatorOf(d, sess.sectionId);
+        if (!cc || cc === me.id) return fail("INVALID", "There is no other class coordinator to escalate to, so please decide this one yourself.");
         dp.history.push({ stage: dp.stage, actorId: me.id, action: "ESCALATED", note: note.trim(), at });
-        dp.stage = target;
-        const reviewer = stageReviewer(d, disputeId);
-        if (reviewer) notify(d, reviewer, "Dispute escalated to you", `${nameOf(d, dp.studentId)} · ${subjectNameOf(d, sess)} (${sess.date})`, target === "HOD" ? "/hod/disputes" : "/teacher/disputes");
-        notify(d, dp.studentId, "Dispute escalated", `Your dispute moved to the ${target === "HOD" ? "HOD" : "class coordinator"}.`, "/student/disputes");
-        return good(undefined, `Escalated to the ${target === "HOD" ? "HOD" : "class coordinator"}.`);
+        dp.stage = "CLASS_COORDINATOR";
+        notify(d, cc, "Dispute escalated to you", `${nameOf(d, dp.studentId)} · ${subjectNameOf(d, sess)} (${sess.date})`, "/teacher/disputes");
+        notify(d, dp.studentId, "Dispute escalated", "Your dispute moved to your class coordinator.", "/student/disputes");
+        return good(undefined, "Escalated to the class coordinator.");
       }
       dp.history.push({ stage: dp.stage, actorId: me.id, action, note: note.trim(), at });
       if (action === "REJECT") {
@@ -335,13 +347,13 @@ export const disputes = {
         return good(undefined, "Dispute rejected.");
       }
       dp.status = "ACCEPTED";
-      if (effectiveStatus(d, sess) === "LOCKED" && me.role !== "hod") {
-        // Locked history is never edited silently: it goes through a HOD-approved correction request.
+      if (effectiveStatus(d, sess) === "LOCKED" && dp.stage === "TEACHER") {
+        // Locked history is never edited silently: the teacher's acceptance becomes a correction request for the coordinator (or an admin) to approve.
         d.corrections.push({ id: nid(d, "cr"), sessionId: sess.id, studentId: dp.studentId, toStatus: "PRESENT", reason: `Dispute accepted: ${note.trim()}`, requestedBy: me.id, source: "DISPUTE", status: "PENDING" });
-        const hod = hodOf(d, byId(d.users, sess.scheduledTeacherId)?.deptId);
-        if (hod) notify(d, hod, "Correction needs approval", `${nameOf(d, dp.studentId)} · ${subjectNameOf(d, sess)} (${sess.date}) is locked.`, "/hod/disputes");
-        notify(d, dp.studentId, "Dispute accepted", "Your attendance is locked, so the correction is waiting for HOD approval.", "/student/disputes");
-        return good(undefined, "Accepted. Attendance is locked, so a correction was sent to the HOD for approval.");
+        const ap = correctionApprover(d, sess.sectionId, me.id);
+        if (ap.userId) notify(d, ap.userId, "Correction needs approval", `${nameOf(d, dp.studentId)} · ${subjectNameOf(d, sess)} (${sess.date}) is locked.`, ap.role === "admin" ? "/admin" : "/teacher/disputes");
+        notify(d, dp.studentId, "Dispute accepted", "Your attendance is locked, so the correction is waiting for approval.", "/student/disputes");
+        return good(undefined, `Accepted. Attendance is locked, so a correction was sent to ${ap.role === "admin" ? "an administrator" : "the class coordinator"} for approval.`);
       }
       applyCorrection(d, sess.id, dp.studentId, "PRESENT", me.id, `Dispute accepted: ${note.trim()}`);
       notify(d, dp.studentId, "Dispute accepted", "Your attendance was corrected to present.", "/student/attendance");
@@ -360,19 +372,18 @@ export const disputes = {
       if (reason.trim().length < 5) return fail("VALIDATION_FAILED", "Explain why the record is wrong.");
       if (d.corrections.some((c) => c.sessionId === sessionId && c.studentId === studentId && c.status === "PENDING")) return fail("CONFLICT", "A correction for this student is already pending.");
       d.corrections.push({ id: nid(d, "cr"), sessionId, studentId, toStatus, reason: reason.trim(), requestedBy: me.id, source: "TEACHER", status: "PENDING" });
-      const hod = hodOf(d, me.deptId);
-      if (hod) notify(d, hod, "Correction needs approval", `${nameOf(d, studentId)} · ${subjectNameOf(d, s)} (${s.date})`, "/hod/disputes");
+      const ap = correctionApprover(d, s.sectionId, me.id);
+      if (ap.userId) notify(d, ap.userId, "Correction needs approval", `${nameOf(d, studentId)} · ${subjectNameOf(d, s)} (${s.date})`, ap.role === "admin" ? "/admin" : "/teacher/disputes");
       log(d, me.id, "CORRECTION_REQUESTED", `session ${sessionId}`, `${nameOf(d, studentId)} → ${toStatus}`);
-      return good(undefined, "Correction request sent to the HOD.");
+      return good(undefined, `Correction request sent to ${ap.role === "admin" ? "an administrator" : "the class coordinator"}.`);
     });
   },
   decideCorrection(id: string, approve: boolean) {
     return tx((d, me) => {
-      const denied = need(me, "hod");
-      if (denied) return denied;
       const c = byId(d.corrections, id);
       const s = byId(d.sessions, c?.sessionId);
-      if (!c || !s || byId(d.users, s.scheduledTeacherId)?.deptId !== me.deptId) return fail("NOT_FOUND", "Request not found.");
+      if (!c || !s) return fail("NOT_FOUND", "Request not found.");
+      if (!canDecideCorrection(d, me, c)) return fail("FORBIDDEN", "This correction is not yours to decide.");
       // Conditional update: a correction can only be decided once, so two approvals cannot both apply.
       if (c.status !== "PENDING") return fail("CONFLICT", "This correction was already decided.");
       c.status = approve ? "APPROVED" : "REJECTED";

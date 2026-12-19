@@ -233,11 +233,10 @@ export function buildSeed(): DemoState {
       },
       {
         id: "dp-2", studentId: "st-CSE22005", sessionId: "s-2026-11-26-sl-12", fromStatus: "ABSENT", reason: "I was at the placement cell with permission.",
-        stage: "HOD", status: "OPEN",
+        stage: "CLASS_COORDINATOR", status: "OPEN",
         history: [
           { stage: "STUDENT", actorId: "st-CSE22005", action: "RAISED", note: "I was at the placement cell with permission.", at: "2026-11-27T09:30:00+05:30" },
-          { stage: "TEACHER", actorId: "t-vikram", action: "ESCALATED", note: "Needs coordinator verification.", at: "2026-11-27T14:00:00+05:30" },
-          { stage: "CLASS_COORDINATOR", actorId: "t-meera", action: "ESCALATED", note: "Letter is genuine but dated after the class; HOD to rule.", at: "2026-11-28T11:00:00+05:30" },
+          { stage: "TEACHER", actorId: "t-vikram", action: "ESCALATED", note: "Needs coordinator verification.", at: "2026-11-27T14:00:00+05:30" },
         ],
       },
     ],

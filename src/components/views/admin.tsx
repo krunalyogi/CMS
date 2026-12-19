@@ -4,7 +4,7 @@ import { Building2, Download, GraduationCap, Plus, ScrollText, ShieldCheck, Uplo
 import { useState } from "react";
 import { Badge, Card, CardHeader, PageHeader, StatCard } from "@/components/ui/card";
 import { Btn, Callout, DataTable, Empty, Field, Input, Modal, Select, Td, done } from "@/components/ui/kit";
-import { devices } from "@/lib/domain/actions-attendance";
+import { correctionApprover, devices, disputes } from "@/lib/domain/actions-attendance";
 import { admin } from "@/lib/domain/actions-academic";
 import { fmtDateTime } from "@/lib/domain/dates";
 import { byId, coordinatorOf, currentSectionOf, nameOf, sectionLabel, sectionSeatsUsed, tally } from "@/lib/domain/rules";
@@ -18,6 +18,7 @@ export function AdminDashboard() {
   const count = (r: Role) => d.users.filter((u) => u.role === r).length;
   const full = d.sections.filter((s) => s.active && sectionSeatsUsed(d, s.id) >= s.capacity);
   const noCc = d.sections.filter((s) => s.active && !coordinatorOf(d, s.id));
+  const corrections = d.corrections.filter((c) => c.status === "PENDING" && correctionApprover(d, byId(d.sessions, c.sessionId)!.sectionId, c.requestedBy).role === "admin");
   return (
     <>
       <PageHeader title="Institution overview" subtitle={`${d.settings.institution} · ${d.years.find((y) => y.current)?.label} academic year`} />
@@ -29,6 +30,20 @@ export function AdminDashboard() {
       </div>
       {full.length ? <Callout tone="warn" title="Sections at capacity">{full.map((s) => sectionLabel(d, s.id)).join(", ")}</Callout> : null}
       {noCc.length ? <Callout tone="info" title="Sections without a class coordinator">{noCc.map((s) => sectionLabel(d, s.id)).join(", ")}. Student leave falls back to the HOD.</Callout> : null}
+      {corrections.length ? (
+        <Card>
+          <CardHeader title={`Attendance corrections for you to decide (${corrections.length})`} />
+          <p className="mb-3 text-muted">These have no other class coordinator to approve them, so they come to an administrator.</p>
+          <ul className="divide-y divide-line">
+            {corrections.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
+                <div className="min-w-0"><p className="font-semibold">{nameOf(d, c.studentId)} → {titleCase(c.toStatus)}</p><p className="text-muted">Requested by {nameOf(d, c.requestedBy)} · “{c.reason}”</p></div>
+                <div className="flex gap-2"><Btn size="sm" onClick={() => done(disputes.decideCorrection(c.id, true))}>Approve</Btn><Btn size="sm" variant="secondary" onClick={() => done(disputes.decideCorrection(c.id, false))}>Decline</Btn></div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
       <Card>
         <CardHeader title="Recent activity" href="/admin/audit" />
         <ul className="divide-y divide-line">{d.audit.slice(0, 6).map((a) => <li key={a.id} className="flex flex-wrap justify-between gap-2 py-2.5"><span><strong>{titleCase(a.action)}</strong> · {a.detail}</span><span className="text-xs text-muted">{nameOf(d, a.actorId)} · {fmtDateTime(a.at)}</span></li>)}</ul>
@@ -332,8 +347,8 @@ const MATRIX: [string, boolean, boolean, boolean, boolean][] = [
   ["Start class, take and submit attendance", false, true, true, false],
   ["Confirm QR check-in", false, true, true, false],
   ["Raise an attendance dispute", true, false, false, false],
-  ["Review disputes (teacher → coordinator → HOD)", false, true, true, false],
-  ["Approve corrections to locked attendance", false, false, true, false],
+  ["Review disputes (teacher, then class coordinator)", false, true, false, false],
+  ["Approve corrections to submitted attendance", false, true, false, true],
   ["Apply for leave", true, true, false, false],
   ["Approve student leave (class coordinator)", false, true, false, false],
   ["Approve teacher leave and assign proxies", false, false, true, false],
@@ -354,7 +369,7 @@ export function AdminPermissions() {
           {MATRIX.map(([cap, ...r]) => <tr key={cap}><Td className="font-medium">{cap}</Td>{r.map((x, i) => <Td key={i}>{x ? Y : N}</Td>)}</tr>)}
         </DataTable>
       </Card>
-      <Callout tone="info"><ShieldCheck aria-hidden className="mr-1.5 inline size-4" />HODs act only inside their own department. A class coordinator is a teacher with extra rights for one section.</Callout>
+      <Callout tone="info"><ShieldCheck aria-hidden className="mr-1.5 inline size-4" />HODs manage leave, proxies and the timetable inside their own department, and stay out of attendance. A class coordinator is a teacher with extra rights for one section.</Callout>
     </>
   );
 }
