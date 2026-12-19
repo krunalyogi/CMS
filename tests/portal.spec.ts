@@ -128,6 +128,8 @@ for (const role of Object.keys(ACCOUNTS) as R[]) {
   });
 }
 
+const clearServerClasses = (tea: Page) => tea.evaluate(() => fetch("/api/live/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }));
+
 async function readQr(page: Page) {
   const img = page.getByRole("img", { name: /attendance QR code/ });
   await expect(img).toBeVisible();
@@ -145,6 +147,8 @@ test("QR attendance across two phones: teacher starts in the portal, student sho
   const stu = await (await browser.newContext()).newPage();
   await login(tea, "teacher");
   await login(stu, "student");
+  // Other tests may have left this class open on the shared server; start clean.
+  await expect.poll(async () => (await clearServerClasses(tea), true)).toBe(true);
 
   // The demo clock starts at 09:10; the teacher's 09:00 class is inside the 30-minute start window.
   await tea.goto("/teacher/classes");
@@ -203,6 +207,7 @@ test("demo-day QR: students see a prompt on every page, reset clears the server,
   const tea = await (await browser.newContext()).newPage();
   const stu = await (await browser.newContext()).newPage();
   await login(tea, "teacher");
+  await clearServerClasses(tea);
   await skipTour(stu);
   await stu.goto("/login/student");
   await stu.getByLabel("Email").fill("riya.das@gunivan.example");
