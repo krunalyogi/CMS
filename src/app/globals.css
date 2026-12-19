@@ -1,61 +1,63 @@
 @import "tailwindcss";
 
 /* Colour tokens live in CSS variables so the whole app can switch between light and dark. */
-/* Two colours only: black and white, with greys between. Status is carried by words and weight, not hue. */
+/* Periwinkle and white, with soft tints for status. One hue family keeps it calm. */
 :root {
-  --c-canvas: #e6e6e8;
-  --c-sheet: #f5f5f6;
+  --c-canvas: #e8e8f4;
+  --c-sheet: #f6f6fc;
   --c-surface: #ffffff;
-  --c-raised: #efeff1;
-  --c-ink: #0a0a0a;
-  --c-muted: #5b5b63;
-  --c-line: #e0e0e4;
-  --c-primary: #0a0a0a;
-  --c-primary-strong: #2a2a2e;
-  --c-primary-soft: #ececef;
+  --c-raised: #efeffa;
+  --c-ink: #1a1a3a;
+  --c-muted: #62628a;
+  --c-line: #e4e4f2;
+  --c-primary: #6558ee;
+  --c-primary-strong: #5246d6;
+  --c-primary-soft: #ecebff;
   --c-on-primary: #ffffff;
-  --c-link: #0a0a0a;
-  --c-good: #0a0a0a;
-  --c-good-soft: #ececef;
-  --c-warn: #0a0a0a;
-  --c-warn-soft: #e4e4e8;
-  --c-bad: #0a0a0a;
-  --c-bad-soft: #dcdce0;
-  --c-violet: #0a0a0a;
-  --c-violet-soft: #ececef;
-  --c-sidebar: #0a0a0a;
-  --c-chart-a: #0a0a0a;
-  --c-chart-b: #a3a3ab;
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.05);
-  --shadow-pop: 0 12px 40px rgb(0 0 0 / 0.16);
+  --c-link: #4a3fd0;
+  --c-good: #0d7352;
+  --c-good-soft: #dcf5ea;
+  --c-warn: #9a5a00;
+  --c-warn-soft: #fff0d4;
+  --c-bad: #c0304a;
+  --c-bad-soft: #ffe3e8;
+  --c-violet: #7a3fd0;
+  --c-violet-soft: #f0e6ff;
+  --c-sidebar: #6558ee;
+  --c-primary-rail: #5446e0;
+  --c-chart-a: #6558ee;
+  --c-chart-b: #f0a6b4;
+  --shadow-card: 0 1px 2px rgb(60 50 160 / 0.05), 0 10px 28px rgb(60 50 160 / 0.08);
+  --shadow-pop: 0 14px 44px rgb(40 30 130 / 0.2);
   color-scheme: light;
 }
 .dark {
-  --c-canvas: #050505;
-  --c-sheet: #101011;
-  --c-surface: #1a1a1c;
-  --c-raised: #232326;
-  --c-ink: #f5f5f6;
-  --c-muted: #a6a6ae;
-  --c-line: #2d2d31;
-  --c-primary: #f5f5f6;
-  --c-primary-strong: #d4d4d8;
-  --c-primary-soft: #26262a;
-  --c-on-primary: #0a0a0a;
-  --c-link: #f5f5f6;
-  --c-good: #f5f5f6;
-  --c-good-soft: #26262a;
-  --c-warn: #f5f5f6;
-  --c-warn-soft: #2f2f33;
-  --c-bad: #f5f5f6;
-  --c-bad-soft: #3a3a3f;
-  --c-violet: #f5f5f6;
-  --c-violet-soft: #26262a;
-  --c-sidebar: #000000;
-  --c-chart-a: #f5f5f6;
-  --c-chart-b: #5d5d66;
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.3);
-  --shadow-pop: 0 12px 40px rgb(0 0 0 / 0.6);
+  --c-canvas: #090914;
+  --c-sheet: #11112a;
+  --c-surface: #1a1a3a;
+  --c-raised: #23234a;
+  --c-ink: #ecebff;
+  --c-muted: #a9a9d0;
+  --c-line: #2c2c58;
+  --c-primary: #968dff;
+  --c-primary-strong: #b0a9ff;
+  --c-primary-soft: #2a2a5c;
+  --c-on-primary: #0e0e26;
+  --c-link: #b9b3ff;
+  --c-good: #6fe3b6;
+  --c-good-soft: #10362b;
+  --c-warn: #ffc56e;
+  --c-warn-soft: #3a2b0c;
+  --c-bad: #ff9aae;
+  --c-bad-soft: #451a26;
+  --c-violet: #cdb0ff;
+  --c-violet-soft: #2e2058;
+  --c-sidebar: #3b34a6;
+  --c-primary-rail: #3b34a6;
+  --c-chart-a: #968dff;
+  --c-chart-b: #ff9aae;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px rgb(0 0 0 / 0.3);
+  --shadow-pop: 0 14px 44px rgb(0 0 0 / 0.6);
   color-scheme: dark;
 }
 
@@ -82,6 +84,7 @@
   --color-violet: var(--c-violet);
   --color-violet-soft: var(--c-violet-soft);
   --color-sidebar: var(--c-sidebar);
+  --color-primary-rail: var(--c-primary-rail);
   --shadow-card: var(--shadow-card);
   --shadow-pop: var(--shadow-pop);
 }

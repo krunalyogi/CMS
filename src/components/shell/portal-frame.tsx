@@ -25,30 +25,22 @@ function navFor(role: Role, d: DemoState, me: User): NavItem[] {
 const hrefOf = (role: Role, slug: string) => (slug ? `/${role}/${slug}` : `/${role}`);
 const isActive = (path: string, role: Role, slug: string) => (slug ? path === hrefOf(role, slug) || path.startsWith(`${hrefOf(role, slug)}/`) : path === `/${role}`);
 
-function Sidebar({ role, items, path, d }: { role: Role; items: NavItem[]; path: string; d: DemoState }) {
+/** Slim icon rail: names show on hover and keyboard focus, and are always in the link's accessible name. */
+function Sidebar({ role, items, path }: { role: Role; items: NavItem[]; path: string; d: DemoState }) {
   return (
-    <div className="flex h-full flex-col bg-sidebar text-white dark:border-r dark:border-line">
-      <div className="flex items-center gap-3 px-5 pb-3 pt-5">
-        <span className="grid size-10 place-items-center rounded-xl bg-white text-black"><GraduationCap aria-hidden className="size-5" /></span>
-        <div>
-          <p className="text-lg font-semibold leading-5">{site.product}</p>
-          <p className="text-xs text-white/70">{ROLE_LABEL[role]} portal</p>
-        </div>
-      </div>
-      <nav aria-label="Main" className="flex-1 space-y-0.5 overflow-y-auto px-3 py-2">
-        {items.map((item) => {
-          const active = isActive(path, role, item.slug);
-          const Icon = item.icon;
-          return (
-            <Link key={item.slug} href={hrefOf(role, item.slug)} aria-current={active ? "page" : undefined} className={cx("flex min-h-10 items-center gap-3 rounded-lg px-3 text-[14px] font-medium transition-colors duration-150", active ? "bg-white text-black" : "text-white/80 hover:bg-white/10 hover:text-white")}>
-              <Icon aria-hidden className="size-[18px]" />
-              {item.label}
-            </Link>
-          );
-        })}
-      </nav>
-      <p className="px-5 pb-4 pt-2 text-xs text-white/60">{byId(d.departments, byId(d.users, d.currentUserId)?.deptId)?.name ?? d.settings.institution}</p>
-    </div>
+    <nav aria-label={`${ROLE_LABEL[role]} navigation`} className="flex w-[4.75rem] flex-col items-center gap-1 rounded-r-[2.5rem] bg-sidebar py-6 shadow-pop">
+      <span aria-hidden className="mb-3 grid size-11 place-items-center text-white"><GraduationCap className="size-7" /></span>
+      {items.map((item) => {
+        const active = isActive(path, role, item.slug);
+        const Icon = item.icon;
+        return (
+          <Link key={item.slug} href={hrefOf(role, item.slug)} aria-label={item.label} aria-current={active ? "page" : undefined} className={cx("group relative grid size-11 place-items-center rounded-2xl transition-[background-color,color,transform] duration-150 active:scale-95 max-[820px]:size-9", active ? "bg-white text-primary-rail" : "text-white/85 hover:bg-white/15 hover:text-white")}>
+            <Icon aria-hidden className="size-5" />
+            <span aria-hidden className="pointer-events-none absolute left-full top-1/2 z-40 ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg bg-ink px-2.5 py-1 text-xs font-medium text-surface opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">{item.label}</span>
+          </Link>
+        );
+      })}
+    </nav>
   );
 }
 
@@ -148,7 +140,7 @@ function DemoControls({ d }: { d: DemoState }) {
   };
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-ink/40 bg-surface px-3 text-[13px] font-semibold text-ink transition-transform active:scale-[0.97]">
+      <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-warn/30 bg-warn-soft px-3 text-[13px] font-semibold text-warn transition-transform active:scale-[0.97]">
         <FlaskConical aria-hidden className="size-4" />
         <span className="hidden sm:inline">Demo</span>
         <span className="tabular-nums">{d.now.slice(11, 16)}</span>
@@ -273,10 +265,10 @@ function Frame({ role, children }: { role: Role; children: ReactNode }) {
   }
   const items = navFor(role, d, me);
   return (
-    <div className="min-h-dvh bg-canvas lg:pl-64">
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 lg:block"><Sidebar role={role} items={items} path={path} d={d} /></aside>
+    <div className="min-h-dvh bg-canvas">
+      <aside className="fixed left-5 top-1/2 z-30 hidden -translate-y-1/2 lg:block"><Sidebar role={role} items={items} path={path} d={d} /></aside>
       <div className="p-0 sm:p-3 lg:p-5">
-        <div className="min-h-[calc(100dvh-1.5rem)] bg-sheet sm:rounded-[28px] lg:min-h-[calc(100dvh-2.5rem)]">
+        <div className="min-h-[calc(100dvh-1.5rem)] bg-sheet sm:rounded-[28px] lg:min-h-[calc(100dvh-2.5rem)] lg:pl-[5.5rem]">
           <header className="flex items-center gap-1.5 px-3 py-4 sm:gap-3 sm:px-6 lg:px-8">
             <span className="grid size-10 place-items-center rounded-xl bg-sidebar text-white lg:hidden"><GraduationCap aria-hidden className="size-5" /></span>
             <span className="hidden text-[15px] font-semibold sm:inline lg:hidden">{site.product}</span>

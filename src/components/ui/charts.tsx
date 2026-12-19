@@ -21,7 +21,7 @@ export function Donut({ segments, centre, sub, size = 168 }: { segments: { label
 }
 
 export function Bar({ value, tone = "blue", label, i = 0 }: { value: number; tone?: "blue" | "green" | "amber" | "red"; label: string; i?: number }) {
-  const color = { blue: "bg-primary", green: "bg-primary", amber: "bg-primary", red: "bg-primary" }[tone];
+  const color = { blue: "bg-primary", green: "bg-good", amber: "bg-warn", red: "bg-bad" }[tone];
   return (
     <div role="progressbar" aria-label={label} aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100} className="h-2 w-full overflow-hidden rounded-full bg-canvas">
       <div className={cx("h-full rounded-full", color)} style={{ width: `${Math.min(100, value)}%`, "--i": i } as CSSProperties} />

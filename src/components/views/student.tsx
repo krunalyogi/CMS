@@ -65,6 +65,7 @@ export function StudentDashboard() {
   const openDisputes = d.disputes.filter((x) => x.studentId === me.id && x.status === "OPEN").length;
   const low = subjects.map((s) => ({ s, t: tally(d, me.id, { subjectId: s.id }) })).filter((x) => x.t.pct !== null && x.t.pct < 75);
   const classesToday = today.filter((s) => s.status !== "CANCELLED").length;
+  const next = mine.filter((s) => s.status !== "CANCELLED" && (s.date > DEMO_TODAY || (s.date === DEMO_TODAY && s.end >= d.now.slice(11, 16)))).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))[0];
   const teacherOf = (subjectId: string) => nameOf(d, mine.filter((s) => s.subjectId === subjectId).at(-1)?.scheduledTeacherId ?? "");
   return (
     <>
@@ -81,9 +82,9 @@ export function StudentDashboard() {
         </Hero>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <StatCard i={1} icon={ClipboardCheck} label="Attendance" value={overall.pct === null ? "—" : `${overall.pct}%`} note={`${overall.present} of ${overall.total} classes`} tone={overall.pct !== null && overall.pct < 75 ? "amber" : "blue"} href="/student/attendance" />
-          <StatCard i={2} icon={CalendarCheck} label="Today" value={classesToday} note={today.some((s) => s.status === "CANCELLED") ? "1 cancelled" : "On schedule"} href="/student/timetable" />
+          <StatCard i={2} tone="violet" icon={CalendarCheck} label="Today" value={classesToday} note={today.some((s) => s.status === "CANCELLED") ? "1 cancelled" : "On schedule"} href="/student/timetable" />
           <StatCard i={3} icon={ClipboardList} label="Assignments" value={pending.length} note={pending[0] ? `Next due ${fmtShort(pending[0].due)}` : "All verified"} tone={pending.length ? "amber" : "blue"} href="/student/assignments" />
-          <StatCard i={4} icon={Trophy} label="Playground" value={rank?.rank ? `#${rank.rank}` : "—"} note={rank?.rank ? `Score ${rank.score}` : rank?.notRankedReason ?? "Not ranked yet"} href="/student/playground" />
+          <StatCard i={4} tone="green" icon={Trophy} label="Playground" value={rank?.rank ? `#${rank.rank}` : "—"} note={rank?.rank ? `Score ${rank.score}` : rank?.notRankedReason ?? "Not ranked yet"} href="/student/playground" />
         </div>
       </div>
 
@@ -132,19 +133,30 @@ export function StudentDashboard() {
           <CardHeader title="Today's classes" href="/student/timetable" action="Full timetable" />
           {today.length === 0 ? <Empty icon={CalendarCheck} title="No classes today">Enjoy the day.</Empty> : <ul className="divide-y divide-line">{today.map((s) => <SessionRow key={s.id} d={d} s={s} />)}</ul>}
         </Card>
-        <Card i={5}>
-          <CardHeader title="Attendance overview" />
-          {overall.pct === null ? <Empty icon={ClipboardCheck} title="No classes counted yet" /> : (
-            <div className="flex flex-wrap items-center gap-6">
-              <Donut size={140} centre={`${overall.pct}%`} sub="attendance" segments={[{ label: "Present", value: overall.pct, color: "var(--c-chart-a)" }, { label: "Absent", value: 100 - overall.pct || 0.01, color: "var(--c-chart-b)" }]} />
-              <ul className="space-y-2 text-[13px]">
-                <li className="flex items-center gap-2"><span aria-hidden className="size-2.5 rounded-full" style={{ background: "var(--c-chart-a)" }} />Present <b className="ml-auto pl-6 tabular-nums">{overall.present}</b></li>
-                <li className="flex items-center gap-2"><span aria-hidden className="size-2.5 rounded-full" style={{ background: "var(--c-chart-b)" }} />Absent <b className="ml-auto pl-6 tabular-nums">{overall.absent}</b></li>
-                <li className="flex items-center gap-2"><span aria-hidden className="size-2.5 rounded-full border border-line" />Excused <b className="ml-auto pl-6 tabular-nums">{overall.excused}</b></li>
-              </ul>
-            </div>
-          )}
-        </Card>
+        <div className="min-w-0 space-y-6">
+          {next ? (
+            <section aria-label="Next class" className="rise rounded-[20px] bg-primary p-5 text-on-primary shadow-card">
+              <p className="text-[13px] font-medium">Next class</p>
+              <p className="mt-1 text-[20px] font-semibold leading-6">{subjectOf(d, next)?.name}</p>
+              <p className="mt-1 text-[13px]">{next.date === DEMO_TODAY ? "Today" : fmtShort(next.date)}, {next.start} to {next.end} · {roomOf(d, next)}</p>
+              <p className="text-[13px]">{nameOf(d, next.actualTeacherId)}</p>
+              <Link href={live && live.id === next.id ? "/student/qr" : "/student/timetable"} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-full bg-surface px-4 text-[13px] font-semibold text-ink transition-transform active:scale-[0.97]">{live && live.id === next.id ? "Open QR check-in" : "See timetable"} <ArrowRight aria-hidden className="size-4" /></Link>
+            </section>
+          ) : null}
+          <Card i={5}>
+            <CardHeader title="Attendance overview" />
+            {overall.pct === null ? <Empty icon={ClipboardCheck} title="No classes counted yet" /> : (
+              <div className="flex flex-wrap items-center gap-6">
+                <Donut size={140} centre={`${overall.pct}%`} sub="attendance" segments={[{ label: "Present", value: overall.pct, color: "var(--c-chart-a)" }, { label: "Absent", value: 100 - overall.pct || 0.01, color: "var(--c-chart-b)" }]} />
+                <ul className="space-y-2 text-[13px]">
+                  <li className="flex items-center gap-2"><span aria-hidden className="size-2.5 rounded-full" style={{ background: "var(--c-chart-a)" }} />Present <b className="ml-auto pl-6 tabular-nums">{overall.present}</b></li>
+                  <li className="flex items-center gap-2"><span aria-hidden className="size-2.5 rounded-full" style={{ background: "var(--c-chart-b)" }} />Absent <b className="ml-auto pl-6 tabular-nums">{overall.absent}</b></li>
+                  <li className="flex items-center gap-2"><span aria-hidden className="size-2.5 rounded-full border border-line" />Excused <b className="ml-auto pl-6 tabular-nums">{overall.excused}</b></li>
+                </ul>
+              </div>
+            )}
+          </Card>
+        </div>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">

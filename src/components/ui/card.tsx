@@ -29,13 +29,12 @@ export function CardHeader({ title, href, action }: { title: string; href?: stri
   );
 }
 
-/* One hue: tones differ by weight, not colour. Calm states are grey, "amber" is outlined, "red" is inverted. */
 const TONE = {
-  blue: "bg-primary-soft text-ink",
-  green: "bg-primary-soft text-ink",
-  violet: "bg-primary-soft text-ink",
-  amber: "border border-ink/40 bg-surface text-ink",
-  red: "bg-primary text-on-primary",
+  blue: "bg-primary-soft text-link",
+  green: "bg-good-soft text-good",
+  violet: "bg-violet-soft text-violet",
+  amber: "bg-warn-soft text-warn",
+  red: "bg-bad-soft text-bad",
 } as const;
 export type Tone = keyof typeof TONE;
 export const TONES = TONE;
@@ -52,9 +51,10 @@ export function StatCard({ icon: Icon, label, value, note, tone = "blue", href, 
   const body = (
     <>
       <div className="min-w-0">
-        <p className="flex items-center gap-2 text-[13px] text-muted"><Icon aria-hidden className="size-4 shrink-0" />{label}</p>
+        <span className={cx("mb-3 grid size-10 place-items-center rounded-xl", TONE[tone])}><Icon aria-hidden className="size-5" /></span>
+        <p className="text-[13px] text-muted">{label}</p>
         <p className="text-[28px] font-semibold leading-9 tabular-nums">{value}</p>
-        {note ? <p className={cx("truncate text-xs", tone === "red" || tone === "amber" ? "font-semibold text-ink" : "text-muted")}>{note}</p> : null}
+        {note ? <p className={cx("truncate text-xs font-medium", tone === "red" ? "text-bad" : tone === "amber" ? "text-warn" : tone === "green" ? "text-good" : "text-muted")}>{note}</p> : null}
       </div>
     </>
   );
