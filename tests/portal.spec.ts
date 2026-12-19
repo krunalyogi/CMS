@@ -50,6 +50,26 @@ test.describe("login", () => {
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page.getByText("Invalid email or password.")).toBeVisible();
   });
+  test("with no network the installed app still opens, signs in and shows data", async ({ browser, baseURL }) => {
+    test.setTimeout(60_000);
+    const ctx = await browser.newContext({ baseURL });
+    const page = await ctx.newPage();
+    await page.goto("/login/student");
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await expect.poll(() => page.evaluate(async () => (await (await caches.open((await caches.keys())[0])).keys()).length), { timeout: 30_000 }).toBeGreaterThan(30);
+    await ctx.setOffline(true);
+    await page.goto("/");
+    await page.getByRole("link", { name: /^Student sign in/ }).click();
+    await page.waitForURL("**/login/student");
+    await page.getByLabel("Email").fill(ACCOUNTS.student);
+    await page.getByLabel("Password", { exact: true }).fill(PASS);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.waitForURL("**/student");
+    await expect(page.getByRole("main")).toBeVisible();
+    await page.goto("/student/attendance");
+    await expect(page.getByRole("heading", { name: "Attendance", exact: true }).first()).toBeVisible();
+    await ctx.close();
+  });
   test("the app can be installed: manifest and service worker are served", async ({ request }) => {
     const m = await request.get("/manifest.webmanifest");
     expect(m.ok()).toBeTruthy();
@@ -77,6 +97,7 @@ for (const role of Object.keys(ACCOUNTS) as R[]) {
         await page.goto(href);
         await expect(page.getByRole("main").getByRole("heading").first()).toBeVisible();
         expect(await noOverflow(page), `overflow on ${href}`).toBe(true);
+        await page.waitForTimeout(300); // let colour transitions finish so axe reads final colours
         const res = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
         expect(res.violations.map((v) => `${href}: ${v.id} ${v.nodes[0]?.html.slice(0, 120)}`)).toEqual([]);
       }

@@ -15,6 +15,7 @@ const emit = () => listeners.forEach((l) => l());
 
 /** Who is signed in is per browser tab (like a session cookie); everything else is shared across tabs. */
 const ME_KEY = `${KEY}-me`;
+const isInstalledApp = () => window.matchMedia?.("(display-mode: standalone)").matches === true;
 function load() {
   try {
     const raw = window.localStorage.getItem(KEY);
@@ -23,7 +24,9 @@ function load() {
     /* corrupt storage falls back to the seed */
   }
   try {
-    state = { ...state, currentUserId: window.sessionStorage.getItem(ME_KEY) || null };
+    // An installed app has a single window, so it keeps you signed in across launches; browser tabs stay independent.
+    const me = window.sessionStorage.getItem(ME_KEY) || (isInstalledApp() ? window.localStorage.getItem(ME_KEY) : null);
+    state = { ...state, currentUserId: me || null };
   } catch {
     /* session storage blocked: stay signed out */
   }
@@ -32,6 +35,7 @@ function persist() {
   try {
     window.localStorage.setItem(KEY, JSON.stringify({ ...state, currentUserId: null }));
     window.sessionStorage.setItem(ME_KEY, state.currentUserId ?? "");
+    if (isInstalledApp()) window.localStorage.setItem(ME_KEY, state.currentUserId ?? "");
   } catch {
     /* storage full or blocked: keep the in-memory state */
   }
