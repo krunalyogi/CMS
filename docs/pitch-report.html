@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gunivan: prototype report for Ganpat University</title>
+<style>
+  @page { size: A4; margin: 18mm 17mm 18mm 17mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; color: #0f1b33; font-size: 10.5pt; line-height: 1.55; margin: 0; }
+  h1 { font-size: 26pt; line-height: 1.1; margin: 0 0 6pt; letter-spacing: -0.02em; }
+  h2 { font-size: 15pt; margin: 22pt 0 6pt; color: #0f1b33; letter-spacing: -0.01em; break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 12pt 0 4pt; break-after: avoid; }
+  p { margin: 0 0 7pt; }
+  ul, ol { margin: 0 0 8pt; padding-left: 16pt; }
+  li { margin-bottom: 3pt; }
+  .muted { color: #55627a; }
+  .blue { color: #1f62d6; }
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 10pt; font-weight: 600; font-size: 13pt; }
+  .mark { width: 30pt; height: 30pt; border-radius: 7pt; background: #1f62d6; color: #fff; display: grid; place-items: center; font-weight: 700; }
+  .notice { border: 1.5pt solid #1f62d6; background: #e6f0fd; border-radius: 8pt; padding: 11pt 13pt; margin: 10pt 0; break-inside: avoid; }
+  .notice strong { color: #184faf; }
+  table { width: 100%; border-collapse: collapse; margin: 4pt 0 10pt; font-size: 9.6pt; break-inside: auto; }
+  th { text-align: left; font-weight: 600; color: #55627a; border-bottom: 1pt solid #dce5f1; padding: 5pt 6pt; }
+  td { border-bottom: 1pt solid #e8eef8; padding: 5pt 6pt; vertical-align: top; }
+  tr { break-inside: avoid; }
+  .yes { color: #13744a; font-weight: 600; }
+  .demo { color: #92560a; font-weight: 600; }
+  .later { color: #55627a; font-weight: 600; }
+  figure { margin: 8pt 0 12pt; break-inside: avoid; }
+  figure img { width: 100%; border: 1pt solid #dce5f1; border-radius: 6pt; display: block; }
+  figcaption { font-size: 8.8pt; color: #55627a; margin-top: 4pt; }
+  .two { display: flex; gap: 12pt; } .two > figure { flex: 1 1 0; min-width: 0; }
+  .qrrow { display: flex; gap: 16pt; align-items: flex-start; } .qrrow > figure { flex: 0 0 31%; } .qrrow > div { flex: 1 1 0; min-width: 0; }
+  .page { break-before: page; }
+  .box { border: 1pt solid #dce5f1; border-radius: 8pt; padding: 9pt 12pt; margin: 6pt 0 10pt; break-inside: avoid; }
+  code { font-family: Consolas, monospace; font-size: 9.4pt; background: #eef4fc; padding: 0 3pt; border-radius: 3pt; }
+  .small { font-size: 9pt; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="brand"><span class="mark">G</span>Gunivan</div>
+  <div>
+    <p class="muted" style="font-size:11pt;margin-bottom:10pt">Prototype report for Ganpat University</p>
+    <h1>One place for classes, attendance, marks, leave and notices</h1>
+    <p style="font-size:12pt;max-width:140mm" class="muted">A working prototype of a college management system for students, teachers, heads of department and administrators, with real QR attendance that cannot be faked with a screenshot.</p>
+    <div class="notice" style="max-width:150mm;margin-top:18pt">
+      <strong>This is a prototype.</strong> It shows how the system looks and works. QR attendance already runs on a real server. All other data is sample data kept inside each phone or browser. With the college's approval, the full backend, real student data and the remaining modules will be built next.
+    </div>
+  </div>
+  <div class="small muted">
+    <p style="margin:0">Live prototype: <span class="blue">https://gunivan.vercel.app</span></p>
+    <p style="margin:0">December 2026 · Prepared by Krunal, B.Tech IT</p>
+  </div>
+</section>
+
+<section class="page">
+<h2>1. Why Gunivan</h2>
+<p>Today attendance, marks and notices are spread across paper registers, Google Sheets and WhatsApp groups. This causes four everyday problems:</p>
+<ul>
+  <li><strong>Proxy attendance:</strong> a roll call or a signature sheet is easy to fake.</li>
+  <li><strong>Late and scattered information:</strong> students learn their attendance or marks late, and notices get lost in chats.</li>
+  <li><strong>Manual work for teachers:</strong> registers, totals and corrections are done by hand.</li>
+  <li><strong>No clear record:</strong> when attendance is disputed, there is no single history of who changed what.</li>
+</ul>
+<p>Gunivan puts all of this in one app. Each person sees only what they need, and every change is recorded.</p>
+
+<h2>2. Who uses it and what they can do</h2>
+<p>There are four separate sign-ins. Each role sees only its own pages and its own demo account.</p>
+<table>
+  <tr><th style="width:17%">Role</th><th>Main features in the prototype</th></tr>
+  <tr><td><strong>Student</strong></td><td>Dashboard with today's classes; weekly timetable; attendance with overall and per-subject percentage; QR check-in; marks and grades; assignments; leave requests; attendance disputes; Playground leaderboard; announcements; notifications; profile and registered phone.</td></tr>
+  <tr><td><strong>Teacher</strong></td><td>Start a class and take attendance (QR scan with the phone camera, or by hand with a reason); submit the register; timetable; enter and publish marks; assignments; review student disputes; apply for leave and take proxy classes; announcements. A teacher who is a class coordinator also gets "My section", gives final decisions on disputes and approves corrections to locked registers.</td></tr>
+  <tr><td><strong>HOD</strong></td><td>Department dashboard; approve teacher leave and assign proxy teachers; department timetable; people; reports; announcements. The HOD is kept out of day-to-day attendance, which stays between teacher, student and class coordinator.</td></tr>
+  <tr><td><strong>Admin</strong></td><td>Academic structure (departments, programs, sections, subjects, rooms); people (add, suspend, reset); enrollment; settings (attendance rules, Playground weights); reports; audit log of every change; permissions overview.</td></tr>
+</table>
+
+<div class="two">
+  <figure><img src="img/student-dashboard.png" alt=""><figcaption>Student dashboard: attendance, today's classes, assignments and notices at a glance.</figcaption></figure>
+  <figure><img src="img/student-attendance.png" alt=""><figcaption>Attendance page: overall percentage, per-subject bars and full history with a Dispute button.</figcaption></figure>
+</div>
+</section>
+
+<section>
+<h2>3. QR attendance (works for real)</h2>
+<p>This is the one part already running on a real server, so two different phones work together. It is built so that only a student who is physically in the room can be marked present.</p>
+<div class="qrrow">
+  <figure style="margin-top:2pt"><img src="img/student-qr-phone.png" alt=""><figcaption>Student's phone: a signed QR code that changes every 15 seconds.</figcaption></figure>
+  <div>
+    <h3>How a class runs</h3>
+    <ol>
+      <li>The teacher presses <strong>Start</strong> on the class. Every student in that section immediately sees "taking attendance now" on their phone.</li>
+      <li>The student opens <strong>QR check-in</strong> and shows the code.</li>
+      <li>The teacher presses <strong>Scan with camera</strong> and scans students one after another.</li>
+      <li>The student's phone shows "You are marked present" within about two seconds. The teacher's register updates at the same moment.</li>
+      <li>Students without a working phone are marked by hand, and a reason is required (phone not available, network problem and so on).</li>
+      <li>The teacher presses <strong>Submit</strong>. Everyone not marked becomes absent, and absent students are notified.</li>
+    </ol>
+    <h3>Why a proxy does not work</h3>
+    <ul>
+      <li><strong>The code expires.</strong> Each code carries a one-time number from the server that expires in 20 seconds and works only once, so a forwarded photo or screenshot stops working almost at once.</li>
+      <li><strong>The code is tied to one phone.</strong> It is signed by a private key created on the student's own registered phone. The key cannot be copied off that phone.</li>
+      <li><strong>The student must be there.</strong> The teacher scans in the room.</li>
+    </ul>
+    <p class="small muted">This flow was tested on two real phones: a student's attendance was marked by scanning with the teacher's phone camera.</p>
+  </div>
+</div>
+<figure style="width:78%;margin-left:auto;margin-right:auto"><img src="img/teacher-register.png" alt=""><figcaption>Teacher's class register: scan with the camera, or mark Present, Absent or Excused by hand with a reason.</figcaption></figure>
+</section>
+
+<section>
+<h2>4. What is real and what is a prototype</h2>
+<div class="notice"><strong>Please note:</strong> apart from QR attendance, every screen works, but its data is sample data stored inside each phone or browser. A change made on one phone (for example a teacher publishing marks) is not yet seen on another phone. This is expected in a front-end prototype and is solved by the backend in the next phase.</div>
+<table>
+  <tr><th style="width:38%">Part</th><th style="width:22%">Status today</th><th>Notes</th></tr>
+  <tr><td>Screens for all four roles</td><td class="yes">Complete</td><td>Every page works and responds, on phone, tablet and computer.</td></tr>
+  <tr><td>QR check-in across two phones</td><td class="yes">Real server</td><td>Signed, device-bound, one-time codes; live updates on both phones.</td></tr>
+  <tr><td>Installable app</td><td class="yes">Works</td><td>Can be added to the home screen and opens without internet. It is only for the college, so there is no Play Store listing.</td></tr>
+  <tr><td>Attendance register, disputes, corrections</td><td class="demo">Prototype data</td><td>All rules work, but the data stays on each phone.</td></tr>
+  <tr><td>Marks, assignments, Playground</td><td class="demo">Prototype data</td><td>Entry, publishing and ranking work on sample data.</td></tr>
+  <tr><td>Leave, proxy classes, announcements, notifications</td><td class="demo">Prototype data</td><td>Approval flows work on sample data.</td></tr>
+  <tr><td>Admin: structure, people, settings, audit log</td><td class="demo">Prototype data</td><td>Changes apply only on the admin's own browser.</td></tr>
+  <tr><td>Real time and calendar</td><td class="demo">Demo clock</td><td>The prototype runs on a fixed demo date (Thu, 3 Dec, 09:10) so every demo looks the same. A Demo button moves time forward.</td></tr>
+  <tr><td>Real students and teachers</td><td class="later">After approval</td><td>Only made-up names are used. No real student information is in the prototype.</td></tr>
+</table>
+
+<h2>5. Quality checks done</h2>
+<ul>
+  <li>40 automated browser tests run on desktop and on a phone screen. They cover every page for every role, sign-in rules, the QR flow, disputes, leave and timetable clashes.</li>
+  <li>Accessibility is checked on every page against the WCAG 2.1 AA standard: colour contrast, labels and keyboard use.</li>
+  <li>The tests also confirm that no layout spills off the side of a phone screen, and that no page shows errors.</li>
+  <li>Attendance rules are built in:
+    <ul>
+      <li>Attendance opens 15 minutes before a class.</li>
+      <li>A class is marked missed if it is not started within 30 minutes.</li>
+      <li>A register locks 48 hours after submission.</li>
+      <li>Corrections need approval.</li>
+    </ul>
+  </li>
+</ul>
+</section>
+
+<section>
+<h2>6. Five-minute live demo</h2>
+<div class="box">
+<p><strong>Needed:</strong> two phones with internet. On both, open <span class="blue">gunivan.vercel.app</span>. Every demo account uses the password <code>Demo@2026pass</code>.</p>
+<ol>
+  <li><strong>Teacher phone.</strong> Sign in as Teacher (Dr. Meera Iyer). Open Classes and press Start on the 09:00 Data Structures class, then Open register.</li>
+  <li><strong>Student phone.</strong> Sign in as Student (Aarav Mehta). A banner says the class is taking attendance. Open QR check-in, press Register this phone (once only), then Show my QR code.</li>
+  <li><strong>Scan.</strong> On the teacher phone press Scan with camera and point it at the student's code. Both phones update within two seconds.</li>
+  <li><strong>Proxy test.</strong> Take a screenshot of the code and wait 20 seconds. The old code is refused.</li>
+  <li><strong>By hand.</strong> Mark another student present by hand and show that a reason is required. Then press Submit attendance.</li>
+  <li><strong>Other roles.</strong> Show the HOD and Admin dashboards, marks, leave and the audit log on a laptop.</li>
+</ol>
+<p class="small muted" style="margin:0">To repeat the demo, press Demo, then Reset demo data, on each phone.</p>
+</div>
+
+<h2>7. After approval: what comes next</h2>
+<p>With the college's go-ahead, the prototype becomes the real system in phases. Each phase ends with something the college can use:</p>
+<table>
+  <tr><th style="width:6%">#</th><th style="width:30%">Phase</th><th>What it delivers</th></tr>
+  <tr><td>0</td><td>Foundations</td><td>Real database, secure sign-in, role checks on the server, audit log, real calendar and time.</td></tr>
+  <tr><td>1</td><td>Attendance</td><td>Registers, disputes and corrections shared across all phones, plus approval for changing a registered phone.</td></tr>
+  <tr><td>2</td><td>College structure and people</td><td>Departments, sections, subjects and timetable, with import of student lists and timetables from the college's existing Google Sheets or Excel files.</td></tr>
+  <tr><td>3</td><td>Marks and assignments</td><td>Teachers publish marks, and only the right section sees them.</td></tr>
+  <tr><td>4</td><td>Leave, proxy and notices</td><td>Leave approvals, proxy classes, and announcements with push notifications to phones.</td></tr>
+  <tr><td>5</td><td>Pilot</td><td>Backups, monitoring and a privacy notice, then a one-month pilot in one department.</td></tr>
+</table>
+<p>Further modules (for example fees, exam timetable, library or a parent view) can be added after the pilot, based on what the college needs most.</p>
+
+<h3>What we would need from the college</h3>
+<ul>
+  <li>Approval to continue, and one department and semester to pilot with.</li>
+  <li>How staff and students should sign in: college Google accounts, or accounts created by the admin.</li>
+  <li>The current student lists and timetables (Google Sheets or Excel).</li>
+  <li>A decision on hosting: a paid cloud plan, or the college's own server.</li>
+  <li>Agreement on data privacy: who can see what, and how long records are kept, in line with India's Digital Personal Data Protection Act, 2023.</li>
+</ul>
+
+<div class="notice"><strong>Summary:</strong> Gunivan is a complete front-end prototype with working, proxy-resistant QR attendance. With approval, it will be connected to a secure backend with real college data, then extended with the remaining modules.</div>
+</section>
+
+</body>
+</html>
