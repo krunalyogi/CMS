@@ -20,7 +20,7 @@ async function login(page: Page, role: R) {
   await page.getByLabel("Email").fill(ACCOUNTS[role]);
   await page.getByLabel("Password", { exact: true }).fill(PASS);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await page.waitForURL(`**/${role}`);
+  await page.waitForURL((u) => u.pathname === `/${role}`);
   await expect(page.getByRole("main")).toBeVisible();
 }
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
@@ -69,7 +69,7 @@ test.describe("login", () => {
     await page.getByLabel("Email").fill(ACCOUNTS.student);
     await page.getByLabel("Password", { exact: true }).fill(PASS);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    await page.waitForURL("**/student");
+    await page.waitForURL((u) => u.pathname === "/student");
     await expect(page.getByRole("main")).toBeVisible();
     await page.goto("/student/attendance");
     await expect(page.getByRole("heading", { name: "Attendance", exact: true }).first()).toBeVisible();
@@ -100,7 +100,7 @@ test.describe("login", () => {
   test("a student cannot open the admin portal", async ({ page }) => {
     await login(page, "student");
     await page.goto("/admin/settings");
-    await page.waitForURL("**/student");
+    await page.waitForURL((u) => u.pathname === "/student");
   });
 });
 
@@ -208,7 +208,7 @@ test("demo-day QR: students see a prompt on every page, reset clears the server,
   await stu.getByLabel("Email").fill("riya.das@gunivan.example");
   await stu.getByLabel("Password", { exact: true }).fill(PASS);
   await stu.getByRole("button", { name: "Sign in", exact: true }).click();
-  await stu.waitForURL("**/student");
+  await stu.waitForURL((u) => u.pathname === "/student");
 
   await tea.goto("/teacher/classes");
   await tea.getByRole("button", { name: "Start" }).first().click();
@@ -236,7 +236,7 @@ test("demo-day QR: students see a prompt on every page, reset clears the server,
   await stu.getByLabel("Email").fill("riya.das@gunivan.example");
   await stu.getByLabel("Password", { exact: true }).fill(NEW);
   await stu.getByRole("button", { name: "Sign in", exact: true }).click();
-  await stu.waitForURL("**/student");
+  await stu.waitForURL((u) => u.pathname === "/student");
   await stu.goto("/student/qr");
   await expect(stu.getByText("No class is taking attendance")).toBeVisible();
   await expect(stu.getByText(/sign-in to the attendance server has expired/)).toHaveCount(0);
