@@ -21,7 +21,7 @@ export function Donut({ segments, centre, sub, size = 168 }: { segments: { label
 }
 
 export function Bar({ value, tone = "blue", label, i = 0 }: { value: number; tone?: "blue" | "green" | "amber" | "red"; label: string; i?: number }) {
-  const color = { blue: "bg-primary", green: "bg-good", amber: "bg-warn", red: "bg-bad" }[tone];
+  const color = { blue: "bg-primary", green: "bg-primary", amber: "bg-primary", red: "bg-primary" }[tone];
   return (
     <div role="progressbar" aria-label={label} aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100} className="h-2 w-full overflow-hidden rounded-full bg-canvas">
       <div className={cx("h-full rounded-full", color)} style={{ width: `${Math.min(100, value)}%`, "--i": i } as CSSProperties} />
@@ -54,11 +54,11 @@ export function Trend({ points, labels }: { points: number[]; labels: string[] }
 }
 
 /** Single-value progress ring; the number in the centre carries the meaning, colour only reinforces it. */
-export function Ring({ value, label, size = 120, tone = "blue", sub }: { value: number | null; label: string; size?: number; tone?: "blue" | "green" | "amber" | "red"; sub?: string }) {
+export function Ring({ value, label, size = 120, sub }: { value: number | null; label: string; size?: number; sub?: string }) {
   const r = 52;
   const c = 2 * Math.PI * r;
   const v = Math.max(0, Math.min(100, value ?? 0));
-  const color = { blue: "var(--c-primary)", green: "var(--c-good)", amber: "var(--c-warn)", red: "var(--c-bad)" }[tone];
+  const color = "var(--c-chart-a)";
   return (
     <svg viewBox="0 0 140 140" width={size} height={size} role="img" aria-label={`${label}: ${value === null ? "no data" : `${Math.round(v)}%`}`}>
       <circle cx="70" cy="70" r={r} fill="none" stroke="var(--c-line)" strokeWidth="14" />

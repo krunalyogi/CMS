@@ -73,7 +73,7 @@ export function Tour({ role, userId, name }: { role: Role; userId: string; name:
     <Modal open={open} onClose={close} title={`Welcome, ${name.replace(/^(Dr|Prof)\.?\s+/, "").split(" ")[0]}`}>
       <div className="space-y-5">
         <div className="flex items-start gap-4">
-          <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-[15px] font-semibold text-white">{i + 1}</span>
+          <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-[15px] font-semibold text-on-primary">{i + 1}</span>
           <div>
             <h3 className="text-[16px] font-semibold">{s.title}</h3>
             <p className="mt-1 text-muted">{s.body}</p>

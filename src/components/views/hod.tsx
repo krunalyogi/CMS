@@ -31,7 +31,7 @@ export function HodDashboard() {
     <>
       <Hero eyebrow={`${me.name} · ${fmtShort(DEMO_TODAY)}`} title={byId(d.departments, me.deptId)?.name ?? "Department"}>
         <p>{pendingLeave.length ? `${pendingLeave.length} leave ${pendingLeave.length === 1 ? "request is" : "requests are"} waiting for you.` : "No leave requests waiting."} {proxyNeeded.length ? `${proxyNeeded.length} ${proxyNeeded.length === 1 ? "class needs" : "classes need"} a proxy.` : "Every class has a teacher."}</p>
-        <Link href="/hod/leave" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-[14px] font-semibold text-white transition-[background-color,transform] hover:bg-primary-strong active:scale-[0.97]">Leave & proxy <ArrowRight aria-hidden className="size-4" /></Link>
+        <Link href="/hod/leave" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-[14px] font-semibold text-on-primary transition-[background-color,transform] hover:bg-primary-strong active:scale-[0.97]">Leave & proxy <ArrowRight aria-hidden className="size-4" /></Link>
       </Hero>
       {proxyNeeded.length ? <Callout tone="warn" title={`${proxyNeeded.length} upcoming ${proxyNeeded.length === 1 ? "class has" : "classes have"} no teacher`}>Teachers on approved leave still own these classes. <Link href="/hod/leave" className="font-semibold underline">Assign proxies</Link></Callout> : null}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

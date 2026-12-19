@@ -27,30 +27,27 @@ const isActive = (path: string, role: Role, slug: string) => (slug ? path === hr
 
 function Sidebar({ role, items, path, d }: { role: Role; items: NavItem[]; path: string; d: DemoState }) {
   return (
-    <div className="flex h-full flex-col rounded-[28px] bg-sidebar p-4 text-white shadow-pop">
-      <div className="flex items-center gap-3 px-2 pb-5 pt-2">
-        <span className="grid size-11 place-items-center rounded-2xl bg-primary"><GraduationCap aria-hidden className="size-6" /></span>
+    <div className="flex h-full flex-col bg-sidebar text-white dark:border-r dark:border-line">
+      <div className="flex items-center gap-3 px-5 pb-3 pt-5">
+        <span className="grid size-10 place-items-center rounded-xl bg-white text-black"><GraduationCap aria-hidden className="size-5" /></span>
         <div>
           <p className="text-lg font-semibold leading-5">{site.product}</p>
           <p className="text-xs text-white/70">{ROLE_LABEL[role]} portal</p>
         </div>
       </div>
-      <nav aria-label="Main" className="flex-1 space-y-1 overflow-y-auto py-1">
+      <nav aria-label="Main" className="flex-1 space-y-0.5 overflow-y-auto px-3 py-2">
         {items.map((item) => {
           const active = isActive(path, role, item.slug);
           const Icon = item.icon;
           return (
-            <Link key={item.slug} href={hrefOf(role, item.slug)} aria-current={active ? "page" : undefined} className={cx("flex min-h-10 items-center gap-3 rounded-xl px-3.5 text-[14px] font-medium transition-[background-color,color,transform] duration-150 active:scale-[0.98]", active ? "bg-primary text-white" : "text-white/80 hover:bg-white/10 hover:text-white")}>
+            <Link key={item.slug} href={hrefOf(role, item.slug)} aria-current={active ? "page" : undefined} className={cx("flex min-h-10 items-center gap-3 rounded-lg px-3 text-[14px] font-medium transition-colors duration-150", active ? "bg-white text-black" : "text-white/80 hover:bg-white/10 hover:text-white")}>
               <Icon aria-hidden className="size-[18px]" />
               {item.label}
             </Link>
           );
         })}
       </nav>
-      <div className="mt-3 rounded-2xl bg-white/[0.07] p-4">
-        <p className="text-[13px] font-semibold">{byId(d.departments, byId(d.users, d.currentUserId)?.deptId)?.name ?? d.settings.institution}</p>
-        {byId(d.departments, byId(d.users, d.currentUserId)?.deptId) ? <p className="mt-0.5 text-xs text-white/70">{d.settings.institution}</p> : null}
-      </div>
+      <p className="px-5 pb-4 pt-2 text-xs text-white/60">{byId(d.departments, byId(d.users, d.currentUserId)?.deptId)?.name ?? d.settings.institution}</p>
     </div>
   );
 }
@@ -83,7 +80,7 @@ function SearchBox({ role, items, d, me }: { role: Role; items: NavItem[]; d: De
     <div className="relative hidden w-full max-w-md sm:block" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
       <label htmlFor={id} className="sr-only">Search pages and announcements</label>
       <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
-      <input id={id} value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onKeyDown={(e) => e.key === "Escape" && setOpen(false)} placeholder="Search pages and announcements" autoComplete="off" className="min-h-11 w-full rounded-2xl border border-line/70 bg-surface pl-10 pr-3 text-[14px] shadow-card placeholder:text-muted" />
+      <input id={id} value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onKeyDown={(e) => e.key === "Escape" && setOpen(false)} placeholder="Search pages and announcements" autoComplete="off" className="min-h-11 w-full rounded-full bg-surface pl-10 pr-3 text-[14px] shadow-card placeholder:text-muted" />
       {open && term ? (
         <ul className="pop absolute left-0 right-0 top-12 z-30 rounded-2xl border border-line bg-surface p-1.5 shadow-pop">
           {results.length === 0 ? <li className="px-3 py-2 text-muted">Nothing matches “{q}”.</li> : null}
@@ -108,9 +105,9 @@ function Bells({ role, d, me }: { role: Role; d: DemoState; me: User }) {
   const unread = mine.filter((n) => !n.read).length;
   return (
     <div ref={ref} className="relative">
-      <button type="button" aria-label={`Notifications, ${unread} unread`} aria-expanded={open} onClick={() => setOpen((v) => !v)} className="relative grid size-11 place-items-center rounded-xl bg-surface shadow-card transition-colors hover:bg-raised">
+      <button type="button" aria-label={`Notifications, ${unread} unread`} aria-expanded={open} onClick={() => setOpen((v) => !v)} className="relative grid size-11 place-items-center rounded-full bg-surface shadow-card transition-colors hover:bg-raised">
         <Bell aria-hidden className="size-5" />
-        {unread ? <span aria-hidden className="absolute right-1.5 top-1.5 grid min-w-4 place-items-center rounded-full bg-bad px-1 text-[10px] font-semibold text-white">{unread}</span> : null}
+        {unread ? <span aria-hidden className="absolute right-1.5 top-1.5 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-semibold text-on-primary">{unread}</span> : null}
       </button>
       {open ? (
         <div className="pop absolute right-0 top-12 z-30 w-[min(21rem,calc(100vw-2rem))] rounded-2xl border border-line bg-surface p-2 shadow-pop">
@@ -151,7 +148,7 @@ function DemoControls({ d }: { d: DemoState }) {
   };
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-warn/30 bg-warn-soft px-3 text-[13px] font-semibold text-warn transition-transform active:scale-[0.97]">
+      <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-ink/40 bg-surface px-3 text-[13px] font-semibold text-ink transition-transform active:scale-[0.97]">
         <FlaskConical aria-hidden className="size-4" />
         <span className="hidden sm:inline">Demo</span>
         <span className="tabular-nums">{d.now.slice(11, 16)}</span>
@@ -185,7 +182,7 @@ function UserMenu({ role, me }: { role: Role; me: User }) {
   const router = useRouter();
   return (
     <div ref={ref} className="relative">
-      <button type="button" aria-label={`Account menu for ${me.name}`} aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex min-h-11 items-center gap-2.5 rounded-2xl bg-surface px-2 shadow-card transition-colors hover:bg-raised">
+      <button type="button" aria-label={`Account menu for ${me.name}`} aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex min-h-11 items-center gap-2.5 rounded-full bg-surface px-2 shadow-card transition-colors hover:bg-raised">
         <Avatar name={me.name} />
         <span className="hidden text-left leading-tight md:block">
           <span className="block text-[13px] font-semibold">{me.name}</span>
@@ -214,7 +211,7 @@ function BottomNav({ role, items, path }: { role: Role; items: NavItem[]; path: 
   const cell = "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium";
   return (
     <>
-      <nav aria-label="Primary" className="fixed inset-x-2 bottom-2 z-30 flex rounded-[22px] border border-line/70 bg-surface pb-[env(safe-area-inset-bottom)] shadow-pop lg:hidden">
+      <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
         {primary.map((n) => {
           const active = isActive(path, role, n.slug);
           const Icon = n.icon;
@@ -276,21 +273,25 @@ function Frame({ role, children }: { role: Role; children: ReactNode }) {
   }
   const items = navFor(role, d, me);
   return (
-    <div className="min-h-dvh lg:pl-[17.5rem]">
-      <aside className="fixed inset-y-4 left-4 z-20 hidden w-[15.5rem] lg:block"><Sidebar role={role} items={items} path={path} d={d} /></aside>
-      <header className="sticky top-0 z-20 flex items-center gap-2 bg-canvas px-3 py-3 sm:gap-3 sm:px-6 lg:px-8">
-        <span className="grid size-10 place-items-center rounded-xl bg-sidebar text-white lg:hidden"><GraduationCap aria-hidden className="size-5" /></span>
-        <span className="text-[15px] font-semibold lg:hidden">{site.product}</span>
-        <SearchBox role={role} items={items} d={d} me={me} />
-        <div className="ml-auto flex items-center gap-2">
-          <DemoControls d={d} />
-          <ThemeToggle className="bg-surface shadow-card hover:bg-raised" />
-          <Bells role={role} d={d} me={me} />
-          <UserMenu role={role} me={me} />
+    <div className="min-h-dvh bg-canvas lg:pl-64">
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 lg:block"><Sidebar role={role} items={items} path={path} d={d} /></aside>
+      <div className="p-0 sm:p-3 lg:p-5">
+        <div className="min-h-[calc(100dvh-1.5rem)] bg-sheet sm:rounded-[28px] lg:min-h-[calc(100dvh-2.5rem)]">
+          <header className="flex items-center gap-1.5 px-3 py-4 sm:gap-3 sm:px-6 lg:px-8">
+            <span className="grid size-10 place-items-center rounded-xl bg-sidebar text-white lg:hidden"><GraduationCap aria-hidden className="size-5" /></span>
+            <span className="hidden text-[15px] font-semibold sm:inline lg:hidden">{site.product}</span>
+            <SearchBox role={role} items={items} d={d} me={me} />
+            <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+              <DemoControls d={d} />
+              <ThemeToggle />
+              <Bells role={role} d={d} me={me} />
+              <UserMenu role={role} me={me} />
+            </div>
+          </header>
+          <main id="main" className="space-y-6 px-4 pb-28 pt-2 sm:px-6 lg:px-8 lg:pb-10">{children}</main>
         </div>
-      </header>
-      <main id="main" className="mx-auto max-w-[1320px] space-y-6 px-4 pb-32 pt-2 sm:px-6 lg:px-8 lg:pb-10">{children}</main>
-      <footer className="hidden px-6 pb-6 text-center text-xs text-muted lg:block">{site.college} · {site.demoNote}</footer>
+        <footer className="hidden px-6 pb-2 pt-4 text-center text-xs text-muted lg:block">{site.college} · {site.demoNote}</footer>
+      </div>
       <BottomNav role={role} items={items} path={path} />
       <Tour role={role} userId={me.id} name={me.name} />
       <Toaster />

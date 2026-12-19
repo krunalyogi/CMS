@@ -31,7 +31,7 @@ const BLURB: Record<Role, string> = {
 
 function Brand() {
   return (
-    <section className="m-4 hidden flex-col justify-between rounded-[28px] bg-sidebar p-12 text-white lg:flex">
+    <section className="hidden flex-col justify-between bg-sidebar p-12 text-white lg:flex">
       <div className="flex items-center gap-3">
         <span className="grid size-11 place-items-center rounded-2xl bg-primary"><GraduationCap aria-hidden className="size-6" /></span>
         <span className="text-xl font-semibold">{site.product}</span>

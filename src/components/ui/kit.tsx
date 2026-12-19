@@ -35,7 +35,7 @@ export function Toaster() {
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-24 z-[60] flex flex-col items-center gap-2 px-4 lg:bottom-6">
       {list.map((t) => (
-        <div key={t.id} role={t.kind === "err" ? "alert" : "status"} className={cx("rise pointer-events-auto flex w-full max-w-md items-start gap-2.5 rounded-2xl border px-4 py-3 text-[14px] shadow-pop", t.kind === "err" ? "border-bad/30 bg-bad-soft text-bad" : "border-good/30 bg-good-soft text-good")}>
+        <div key={t.id} role={t.kind === "err" ? "alert" : "status"} className={cx("rise pointer-events-auto flex w-full max-w-md items-start gap-2.5 rounded-2xl border px-4 py-3 text-[14px] shadow-pop", t.kind === "err" ? "border-ink bg-ink text-surface" : "border-line bg-surface text-ink")}>
           {t.kind === "err" ? <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0" /> : <CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0" />}
           <span className="font-medium">{t.text}</span>
         </div>
@@ -46,9 +46,9 @@ export function Toaster() {
 
 /* ───────────── buttons & fields ───────────── */
 const BTN = {
-  primary: "bg-primary text-white hover:bg-primary-strong disabled:bg-primary/50",
+  primary: "bg-primary text-on-primary hover:bg-primary-strong disabled:bg-primary/40",
   secondary: "border border-line bg-surface text-ink hover:bg-canvas disabled:text-muted",
-  danger: "bg-bad text-white hover:brightness-90 disabled:bg-bad/50",
+  danger: "border border-ink bg-surface text-ink hover:bg-raised disabled:border-line disabled:text-muted",
   ghost: "text-link hover:bg-primary-soft disabled:text-muted",
 } as const;
 export function Btn({ variant = "primary", size = "md", className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: keyof typeof BTN; size?: "sm" | "md" }) {
@@ -56,7 +56,7 @@ export function Btn({ variant = "primary", size = "md", className, ...p }: Butto
     <button
       type="button"
       {...p}
-      className={cx("inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-[background-color,transform] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:active:scale-100", size === "sm" ? "min-h-9 px-3 text-[13px]" : "min-h-11 px-4 text-[14px]", BTN[variant], className)}
+      className={cx("inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-[background-color,transform] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:active:scale-100", size === "sm" ? "min-h-9 px-3 text-[13px]" : "min-h-11 px-4 text-[14px]", BTN[variant], className)}
     />
   );
 }
@@ -117,7 +117,7 @@ export function Empty({ icon: Icon, title, children }: { icon: ComponentType<Luc
   );
 }
 export function Callout({ tone = "info", title, children }: { tone?: "info" | "warn" | "bad" | "good"; title?: string; children: ReactNode }) {
-  const c = { info: "border-primary/25 bg-primary-soft text-link", warn: "border-warn/30 bg-warn-soft text-warn", bad: "border-bad/30 bg-bad-soft text-bad", good: "border-good/30 bg-good-soft text-good" }[tone];
+  const c = { info: "border-line bg-raised", warn: "border-ink/40 bg-surface", bad: "border-ink bg-surface border-l-4", good: "border-line bg-raised" }[tone];
   const Icon = tone === "good" ? CheckCircle2 : tone === "info" ? Info : AlertTriangle;
   return (
     <div className={cx("flex items-start gap-3 rounded-xl border px-4 py-3", c)}>
@@ -162,5 +162,5 @@ export function Skeleton({ className }: { className?: string }) {
 }
 export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
   const t = name.replace(/^(Dr|Prof)\.?\s+/, "").split(" ").map((p) => p[0]).slice(0, 2).join("");
-  return <span aria-hidden style={{ width: size, height: size }} className="grid shrink-0 place-items-center rounded-full bg-primary-soft text-[13px] font-semibold text-link">{t}</span>;
+  return <span aria-hidden style={{ width: size, height: size }} className="grid shrink-0 place-items-center rounded-full bg-primary-soft text-[13px] font-semibold text-ink">{t}</span>;
 }

@@ -24,7 +24,7 @@ export function AdminDashboard() {
     <>
       <Hero eyebrow={`${d.years.find((y) => y.current)?.label} academic year`} title={d.settings.institution}>
         <p>{count("student")} students and {count("teacher") + count("hod")} staff across {d.departments.filter((x) => x.active).length} departments. {corrections.length ? `${corrections.length} attendance ${corrections.length === 1 ? "correction needs" : "corrections need"} you.` : "Nothing is waiting on you."}</p>
-        <Link href="/admin/people" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-[14px] font-semibold text-white transition-[background-color,transform] hover:bg-primary-strong active:scale-[0.97]">Manage people <ArrowRight aria-hidden className="size-4" /></Link>
+        <Link href="/admin/people" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-[14px] font-semibold text-on-primary transition-[background-color,transform] hover:bg-primary-strong active:scale-[0.97]">Manage people <ArrowRight aria-hidden className="size-4" /></Link>
       </Hero>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard i={1} href="/admin/people" icon={GraduationCap} label="Students" value={count("student")} note={`${d.users.filter((u) => u.role === "student" && u.status !== "ACTIVE").length} not active`} tone="blue" />

@@ -91,11 +91,11 @@ test.describe("login", () => {
   test("dark mode can be switched on and persists", async ({ page }) => {
     await login(page, "student");
     await expect(page.getByRole("button", { name: /Account menu/ })).toBeVisible();
-    await page.getByRole("button", { name: "Switch to dark mode" }).click();
+    await page.getByRole("button", { name: "Dark", exact: true }).click();
     await expect(page.locator("html")).toHaveClass(/dark/);
     await page.reload();
     await expect(page.locator("html")).toHaveClass(/dark/);
-    await expect(page.getByRole("button", { name: "Switch to light mode" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Dark", exact: true })).toHaveAttribute("aria-pressed", "true");
   });
   test("the app can be installed: manifest and service worker are served", async ({ request }) => {
     const m = await request.get("/manifest.webmanifest");

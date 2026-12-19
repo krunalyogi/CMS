@@ -9,7 +9,7 @@ export const stagger = (i: number): CSSProperties => ({ "--i": i }) as CSSProper
 
 export function Card({ children, className, as: Tag = "section", label, i }: { children: ReactNode; className?: string; as?: "section" | "div"; label?: string; i?: number }) {
   return (
-    <Tag aria-label={label} style={i === undefined ? undefined : stagger(i)} className={cx("min-w-0 rounded-[20px] border border-line/70 bg-surface p-5 shadow-card", i !== undefined && "rise", className)}>
+    <Tag aria-label={label} style={i === undefined ? undefined : stagger(i)} className={cx("min-w-0 rounded-[20px] bg-surface p-5 shadow-card", i !== undefined && "rise", className)}>
       {children}
     </Tag>
   );
@@ -29,12 +29,13 @@ export function CardHeader({ title, href, action }: { title: string; href?: stri
   );
 }
 
+/* One hue: tones differ by weight, not colour. Calm states are grey, "amber" is outlined, "red" is inverted. */
 const TONE = {
-  blue: "bg-primary-soft text-link",
-  green: "bg-good-soft text-good",
-  violet: "bg-violet-soft text-violet",
-  amber: "bg-warn-soft text-warn",
-  red: "bg-bad-soft text-bad",
+  blue: "bg-primary-soft text-ink",
+  green: "bg-primary-soft text-ink",
+  violet: "bg-primary-soft text-ink",
+  amber: "border border-ink/40 bg-surface text-ink",
+  red: "bg-primary text-on-primary",
 } as const;
 export type Tone = keyof typeof TONE;
 export const TONES = TONE;
@@ -53,29 +54,27 @@ export function StatCard({ icon: Icon, label, value, note, tone = "blue", href, 
       <div className="min-w-0">
         <p className="flex items-center gap-2 text-[13px] text-muted"><Icon aria-hidden className="size-4 shrink-0" />{label}</p>
         <p className="text-[28px] font-semibold leading-9 tabular-nums">{value}</p>
-        {note ? <p className={cx("truncate text-xs font-medium", tone === "red" ? "text-bad" : tone === "amber" ? "text-warn" : "text-muted")}>{note}</p> : null}
+        {note ? <p className={cx("truncate text-xs", tone === "red" || tone === "amber" ? "font-semibold text-ink" : "text-muted")}>{note}</p> : null}
       </div>
     </>
   );
-  const cls = "flex min-w-0 flex-col rounded-[20px] border border-line/70 bg-surface p-4 shadow-card";
+  const cls = "flex min-w-0 flex-col rounded-[20px] bg-surface p-4 shadow-card";
   if (href) {
     return <Link href={href} style={i === undefined ? undefined : stagger(i)} className={cx(cls, "lift", i !== undefined && "rise")}>{body}</Link>;
   }
   return <div style={i === undefined ? undefined : stagger(i)} className={cx(cls, i !== undefined && "rise")}>{body}</div>;
 }
 
-/** Greeting banner at the top of every dashboard: what is going on today and the one thing to do next. */
-export function Hero({ eyebrow, title, children, visual }: { eyebrow: string; title: string; children?: ReactNode; visual?: ReactNode }) {
+/** Greeting block that opens every dashboard: plain large type on the page, then the one next action. */
+export function Hero({ eyebrow, title, question, children }: { eyebrow: string; title: string; question?: string; children?: ReactNode }) {
   return (
-    <section aria-label="Welcome" className="rise rounded-[24px] border border-line/70 bg-primary-soft p-6 sm:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-6">
-        <div className="min-w-0 max-w-md">
-          <p className="text-[13px] font-semibold uppercase tracking-wide text-link">{eyebrow}</p>
-          <h1 className="mt-1 text-[26px] font-semibold leading-8 sm:text-[30px] sm:leading-9">{title}</h1>
-          <div className="mt-2 space-y-4 text-[15px] text-muted">{children}</div>
-        </div>
-        {visual ? <div className="shrink-0">{visual}</div> : null}
-      </div>
+    <section aria-label="Welcome" className="rise min-w-0">
+      <p className="text-[13px] font-medium text-muted">{eyebrow}</p>
+      <h1 className="mt-1 text-[34px] font-semibold leading-[1.1] tracking-tight sm:text-[40px]">
+        {title}
+        {question ? <span className="block text-muted">{question}</span> : null}
+      </h1>
+      <div className="mt-4 max-w-md space-y-4 text-[15px] text-muted">{children}</div>
     </section>
   );
 }

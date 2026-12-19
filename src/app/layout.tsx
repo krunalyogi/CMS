@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description: site.tagline,
   appleWebApp: { capable: true, title: site.product, statusBarStyle: "default" },
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0f1f4d" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0a0a0a" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

@@ -4,7 +4,7 @@ import { ArrowRight, BookOpenCheck, Camera, CheckCircle2, ClipboardList, DoorOpe
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Badge, Card, CardHeader, Hero, PageHeader, StatCard, cx } from "@/components/ui/card";
-import { greeting } from "./student";
+import { DaySchedule } from "./student";
 import { MiniCalendar } from "@/components/ui/calendar";
 import { Bar } from "@/components/ui/charts";
 import { Btn, Callout, DataTable, Empty, Field, Input, Modal, Segmented, Select, Td, Textarea, done, toast } from "@/components/ui/kit";
@@ -266,40 +266,39 @@ export function TeacherDashboard() {
   const live = today.find((s) => s.status === "ACTIVE");
   const marked = new Set(d.sessions.filter((s) => (s.actualTeacherId === me.id || s.scheduledTeacherId === me.id) && s.status !== "CANCELLED").map((s) => s.date));
   const classesToday = today.filter((s) => s.status !== "CANCELLED").length;
+  const mineAll = d.sessions.filter((s) => s.actualTeacherId === me.id || s.scheduledTeacherId === me.id);
   return (
     <>
       {live ? <Callout tone="good" title={`${subjectOf(d, live)?.name} is open`}>Attendance is being taken. <Link href="/teacher/classes" className="font-semibold underline">Open the register</Link></Callout> : null}
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
-        <div className="min-w-0 space-y-6">
-          <Hero eyebrow={`${byId(d.departments, me.deptId)?.name ?? ""} · ${fmtShort(DEMO_TODAY)}`} title={`${greeting(d.now)}, ${me.name.replace(/^Dr\.?\s+|^Prof\.?\s+/, "").split(" ")[0]}!`}>
-            <p>{classesToday === 0 ? "No classes today." : `${classesToday} ${classesToday === 1 ? "class" : "classes"} today.`} {toReview.length ? `${toReview.length} ${toReview.length === 1 ? "dispute needs" : "disputes need"} your decision.` : "No disputes waiting."}</p>
-            <Link href="/teacher/classes" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-[14px] font-semibold text-white transition-[background-color,transform] hover:bg-primary-strong active:scale-[0.97]">Go to my classes <ArrowRight aria-hidden className="size-4" /></Link>
-          </Hero>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard i={1} icon={DoorOpen} label="Classes today" value={classesToday} note={`${sections.size} sections taught`} tone="blue" href="/teacher/classes" />
-            <StatCard i={2} icon={Flag} label="Disputes to review" value={toReview.length} note={toReview.length ? "Waiting for you" : "All clear"} tone={toReview.length ? "amber" : "green"} href="/teacher/disputes" />
-            <StatCard i={3} icon={ClipboardList} label="Assignments to verify" value={toVerify} note="Viewed, not verified" tone={toVerify ? "amber" : "green"} href="/teacher/assignments" />
-            <StatCard i={4} icon={BookOpenCheck} label="Marks unpublished" value={unpublished.length} note={unpublished[0]?.title ?? "Nothing pending"} tone={unpublished.length ? "violet" : "green"} href="/teacher/marks" />
-          </div>
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-            <Card i={2}>
-              <CardHeader title="Today's classes" href="/teacher/classes" action="Manage" />
-              {today.length === 0 ? <Empty icon={DoorOpen} title="No classes today" /> : <ul className="divide-y divide-line">{today.map((s) => <SessionRow key={s.id} d={d} s={s} who="section" />)}</ul>}
-            </Card>
-            <Card i={3}>
-              <CardHeader title="Needs your attention" />
-              <ul className="space-y-3">
-                <li className="flex justify-between gap-2"><Link href="/teacher/disputes" className="font-medium text-link hover:underline">Attendance disputes</Link><Badge tone={toReview.length ? "amber" : "green"}>{toReview.length}</Badge></li>
-                <li className="flex justify-between gap-2"><Link href="/teacher/marks" className="font-medium text-link hover:underline">Unpublished marks</Link><Badge tone={unpublished.length ? "violet" : "green"}>{unpublished.length}</Badge></li>
-                <li className="flex justify-between gap-2"><Link href="/teacher/leave" className="font-medium text-link hover:underline">Proxy classes assigned to you</Link><Badge tone={proxies.length ? "violet" : "gray"}>{proxies.length}</Badge></li>
-                {coordinatedSections(d, me.id).length ? <li className="flex justify-between gap-2"><Link href="/teacher/coordinator" className="font-medium text-link hover:underline">Student leave to approve</Link><Badge tone="amber">{d.leaves.filter((l) => l.routedTo === me.id && l.status === "PENDING").length}</Badge></li> : null}
-              </ul>
-            </Card>
-          </div>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:items-end">
+        <Hero eyebrow={`${byId(d.departments, me.deptId)?.name ?? ""} · ${fmtShort(DEMO_TODAY)}`} title={`Hi, ${me.name.replace(/^Dr\.?\s+|^Prof\.?\s+/, "").split(" ")[0]}!`} question="What is on for today?">
+          <p>{classesToday === 0 ? "No classes today." : `${classesToday} ${classesToday === 1 ? "class" : "classes"} today`}{toReview.length ? `, ${toReview.length} ${toReview.length === 1 ? "dispute needs" : "disputes need"} your decision.` : ", no disputes waiting."}</p>
+          <Link href="/teacher/classes" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-[14px] font-semibold text-on-primary transition-[background-color,transform] hover:bg-primary-strong active:scale-[0.97]">Go to my classes <ArrowRight aria-hidden className="size-4" /></Link>
+        </Hero>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <StatCard i={1} icon={DoorOpen} label="Classes today" value={classesToday} note={`${sections.size} sections taught`} href="/teacher/classes" />
+          <StatCard i={2} icon={Flag} label="Disputes" value={toReview.length} note={toReview.length ? "Waiting for you" : "All clear"} tone={toReview.length ? "amber" : "blue"} href="/teacher/disputes" />
+          <StatCard i={3} icon={ClipboardList} label="To verify" value={toVerify} note="Viewed, not verified" tone={toVerify ? "amber" : "blue"} href="/teacher/assignments" />
+          <StatCard i={4} icon={BookOpenCheck} label="Unpublished" value={unpublished.length} note={unpublished[0]?.title ?? "Nothing pending"} tone={unpublished.length ? "amber" : "blue"} href="/teacher/marks" />
         </div>
-        <aside aria-label="Calendar" className="min-w-0 space-y-6">
-          <Card i={1}><MiniCalendar today={DEMO_TODAY} marked={marked} /></Card>
-        </aside>
+      </div>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-6">
+          <Card i={2}>
+            <CardHeader title="Today's classes" href="/teacher/classes" action="Manage" />
+            {today.length === 0 ? <Empty icon={DoorOpen} title="No classes today" /> : <ul className="divide-y divide-line">{today.map((s) => <SessionRow key={s.id} d={d} s={s} who="section" />)}</ul>}
+          </Card>
+          <Card i={3}>
+            <CardHeader title="Needs your attention" />
+            <ul className="space-y-3">
+              <li className="flex justify-between gap-2"><Link href="/teacher/disputes" className="font-medium hover:underline">Attendance disputes</Link><Badge tone={toReview.length ? "amber" : "gray"}>{toReview.length}</Badge></li>
+              <li className="flex justify-between gap-2"><Link href="/teacher/marks" className="font-medium hover:underline">Unpublished marks</Link><Badge tone={unpublished.length ? "amber" : "gray"}>{unpublished.length}</Badge></li>
+              <li className="flex justify-between gap-2"><Link href="/teacher/leave" className="font-medium hover:underline">Proxy classes assigned to you</Link><Badge tone={proxies.length ? "amber" : "gray"}>{proxies.length}</Badge></li>
+              {coordinatedSections(d, me.id).length ? <li className="flex justify-between gap-2"><Link href="/teacher/coordinator" className="font-medium hover:underline">Student leave to approve</Link><Badge tone="amber">{d.leaves.filter((l) => l.routedTo === me.id && l.status === "PENDING").length}</Badge></li> : null}
+            </ul>
+          </Card>
+        </div>
+        <Card i={1}><MiniCalendar today={DEMO_TODAY} marked={marked} schedule={(date) => <DaySchedule d={d} sessions={mineAll} date={date} />} /></Card>
       </div>
     </>
   );
