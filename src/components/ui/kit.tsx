@@ -146,7 +146,7 @@ export function DataTable({ label, head, children }: { label: string; head: stri
     <div role="region" aria-label={label} tabIndex={0} className="relative overflow-x-auto">
       <table className="w-full min-w-[34rem] text-left text-[13.5px]">
         <thead>
-          <tr className="border-b border-line text-xs uppercase tracking-wide text-muted">
+          <tr className="border-b border-line text-[12.5px] font-medium text-muted">
             {head.map((h) => <th key={h} scope="col" className="px-3 py-2.5 font-semibold">{h}</th>)}
           </tr>
         </thead>

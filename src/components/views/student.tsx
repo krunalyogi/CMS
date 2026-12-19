@@ -6,7 +6,7 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { useEffect, useMemo, useState } from "react";
 import { Badge, Card, CardHeader, PageHeader, StatCard, StatGrid, cx, gradeTone } from "@/components/ui/card";
-import { Bar, Donut } from "@/components/ui/charts";
+import { Bar, Ring } from "@/components/ui/charts";
 import { Btn, Callout, Empty, Field, Modal, Segmented, Select, Textarea, done, toast } from "@/components/ui/kit";
 import { disputes, activeSessionFor, qr } from "@/lib/domain/actions-attendance";
 import { admin, assignments } from "@/lib/domain/actions-academic";
@@ -146,8 +146,15 @@ export function StudentAttendance() {
       <PageHeader title="Attendance" subtitle="Excused classes are left out of the percentage." />
       <div className="grid gap-6 lg:grid-cols-[auto_1fr]">
         <Card className="grid place-items-center">
-          {overall.pct === null ? <Empty icon={ClipboardCheck} title="No classes counted yet" /> : <Donut centre={`${overall.pct}%`} sub="attendance" segments={[{ label: "Present", value: overall.pct, color: "var(--c-chart-a)" }, { label: "Absent", value: 100 - overall.pct || 0.01, color: "var(--c-chart-b)" }]} />}
-          <p className="mt-2 text-center text-muted">{overall.present} present · {overall.absent} absent · {overall.excused} excused</p>
+          {overall.pct === null ? <Empty icon={ClipboardCheck} title="No classes counted yet" /> : <Ring value={overall.pct} label="Overall attendance" sub="attendance" size={176} />}
+          <dl className="mt-4 grid w-full grid-cols-3 divide-x divide-line border-t border-line pt-3 text-center">
+            {([["Present", overall.present], ["Absent", overall.absent], ["Excused", overall.excused]] as const).map(([k, v]) => (
+              <div key={k} className="px-3">
+                <dt className="text-xs text-muted">{k}</dt>
+                <dd className="text-[17px] font-semibold tabular-nums">{v}</dd>
+              </div>
+            ))}
+          </dl>
         </Card>
         <Card>
           <CardHeader title="By subject" />
@@ -440,7 +447,7 @@ export function StudentPlayground() {
         {ranked.length === 0 ? <Empty icon={Trophy} title="Nobody is ranked yet">Rankings appear once students meet the eligibility rules.</Empty> : (
           <div role="region" aria-label="Leaderboard" tabIndex={0} className="relative overflow-x-auto">
             <table className="w-full min-w-[30rem] text-left text-[13.5px]">
-              <thead><tr className="border-b border-line text-xs uppercase tracking-wide text-muted"><th scope="col" className="px-3 py-2.5">Rank</th><th scope="col" className="px-3 py-2.5">Student</th><th scope="col" className="px-3 py-2.5">Score</th><th scope="col" className="px-3 py-2.5">Move</th></tr></thead>
+              <thead><tr className="border-b border-line text-[12.5px] font-medium text-muted"><th scope="col" className="px-3 py-2.5">Rank</th><th scope="col" className="px-3 py-2.5">Student</th><th scope="col" className="px-3 py-2.5">Score</th><th scope="col" className="px-3 py-2.5">Move</th></tr></thead>
               <tbody className="divide-y divide-line">
                 {ranked.map((r) => (
                   <tr key={r.studentId} className={cx(r.studentId === me.id && "bg-primary-soft")}>
