@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { site } from "@/config";
-import { Btn, Callout, Field, Input } from "@/components/ui/kit";
+import { Btn, Callout, Field, Input, toast } from "@/components/ui/kit";
 import { cx } from "@/components/ui/card";
 import { ensureLoaded } from "@/lib/domain/core";
 import { auth } from "@/lib/domain/actions-attendance";
@@ -128,7 +128,8 @@ export function LoginView({ role }: { role: Role }) {
     setError("");
     const r = auth.login(email, password, role);
     if (r.ok) {
-      await liveSignIn(email, password, r.data.role);
+      const live = await liveSignIn(email, password, r.data.role);
+      if (!live.ok) toast(`Signed in, but QR check-in is unavailable: ${live.error}`, "err");
       router.push(`/${r.data.role}`);
     }
     else {

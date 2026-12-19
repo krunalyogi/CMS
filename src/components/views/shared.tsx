@@ -10,6 +10,7 @@ import { auth, devices } from "@/lib/domain/actions-attendance";
 import { announcements, canTarget, leaves, notifications } from "@/lib/domain/actions-academic";
 import { createDeviceKey, deviceKeySupported, hasDeviceKey, removeDeviceKey } from "@/lib/domain/device-key";
 import { DEMO_TODAY, fmtDate, fmtDateTime } from "@/lib/domain/dates";
+import { liveApi } from "@/lib/live/client";
 import { audienceMatches, byId, coordinatedSections, coordinatorOf, currentSectionOf, describeAudience, nameOf, sectionLabel } from "@/lib/domain/rules";
 import type { Audience, AudienceScope, DemoState, Role, User } from "@/lib/domain/types";
 
@@ -324,7 +325,15 @@ export function ProfileView({ role }: { role: Role }) {
         </Card>
         <Card>
           <CardHeader title="Change password" />
-          <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (done(auth.changePassword(cur, next))) { setCur(""); setNext(""); setAgain(""); } }}>
+          <form className="space-y-3" onSubmit={async (e) => {
+            e.preventDefault();
+            if (!done(auth.changePassword(cur, next))) return;
+            if (me.role === "student" || me.role === "teacher") {
+              const r = await liveApi("password", { role: me.role, current: cur, next });
+              if (!r.ok) toast(`QR check-in still uses your old password: ${r.error}`, "err");
+            }
+            setCur(""); setNext(""); setAgain("");
+          }}>
             <Field label="Current password"><Input type="password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} /></Field>
             <Field label="New password" hint="At least 10 characters."><Input type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} /></Field>
             <Field label="Repeat new password" error={mismatch ? "The passwords do not match." : undefined}><Input type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} /></Field>

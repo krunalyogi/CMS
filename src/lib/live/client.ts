@@ -18,8 +18,8 @@ export async function liveApi<T>(path: string, body?: unknown): Promise<ApiResul
 
 /** The portal sign-in also signs the phone in to the attendance server (students and teachers only). */
 export async function liveSignIn(email: string, password: string, role: string) {
-  if (role !== "student" && role !== "teacher") return;
-  await liveApi("login", { email, password, role });
+  if (role !== "student" && role !== "teacher") return { ok: true as const };
+  return liveApi("login", { email, password, role });
 }
 export async function liveSignOut(role: LiveRole) {
   await liveApi("logout", { role });

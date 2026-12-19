@@ -1,12 +1,13 @@
 "use client";
 
-import { Bell, ChevronDown, FlaskConical, GraduationCap, LogOut, MoreHorizontal, Search } from "lucide-react";
+import { Bell, ChevronDown, FlaskConical, GraduationCap, LogOut, MoreHorizontal, QrCode, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { site } from "@/config";
 import { cx } from "@/components/ui/card";
-import { liveSignOut } from "@/lib/live/client";
+import { liveApi, liveSignOut, usePoll } from "@/lib/live/client";
+import type { StudentState } from "@/lib/live/shared";
 import { Tour, replayTour } from "./tour";
 import { Avatar, Btn, Field, Input, Modal, Skeleton, Toaster, toast } from "@/components/ui/kit";
 import { ensureLoaded, resetDemo, useDemo } from "@/lib/domain/core";
@@ -48,6 +49,25 @@ function Sidebar({ role, items, path, d }: { role: Role; items: NavItem[]; path:
         })}
       </nav>
       <p className="mx-3 mb-3 border-t border-line px-2 pt-3 text-xs text-muted">{byId(d.departments, byId(d.users, d.currentUserId)?.deptId)?.name ?? d.settings.institution}</p>
+    </div>
+  );
+}
+
+/** For students: a bar on every page when one of their classes is taking attendance and they are not marked yet. */
+function LiveClassBanner({ path }: { path: string }) {
+  const [st, setSt] = useState<StudentState | null>(null);
+  usePoll(async () => {
+    const r = await liveApi<StudentState>("student/state");
+    setSt(r.ok ? r.data : null);
+  }, 5000);
+  const ses = st?.session;
+  if (!ses || st?.record || path.startsWith("/student/qr")) return null;
+  return (
+    <div role="status" className="border-b border-primary/20 bg-primary-soft">
+      <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5 sm:px-8">
+        <p className="text-[13.5px] text-ink"><span className="font-semibold">{ses.subject}</span> is taking attendance now · {ses.room} · {ses.teacher}</p>
+        <Link href="/student/qr" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-[13px] font-medium text-on-primary hover:bg-primary-strong"><QrCode aria-hidden className="size-4" />Open QR check-in</Link>
+      </div>
     </div>
   );
 }
@@ -168,7 +188,7 @@ function DemoControls({ d }: { d: DemoState }) {
           <div className="flex flex-wrap gap-2">
             <Btn onClick={() => custom && go(`${custom}:00+05:30`)} disabled={!custom}>Set time</Btn>
             <Btn variant="secondary" onClick={() => { setOpen(false); replayTour(d.currentUserId ?? ""); }}>Show welcome tour</Btn>
-            <Btn variant="danger" onClick={() => { resetDemo(); setOpen(false); toast("Demo data reset to the starting state."); }}>Reset demo data</Btn>
+            <Btn variant="danger" onClick={async () => { resetDemo(); setOpen(false); const r = await liveApi("reset", {}); toast(r.ok ? "Demo data reset to the starting state, including QR check-in." : `Demo data reset here, but the QR server could not be reset: ${r.error}`, r.ok ? "ok" : "err"); }}>Reset demo data</Btn>
           </div>
         </div>
       </Modal>
@@ -285,6 +305,7 @@ function Frame({ role, children }: { role: Role; children: ReactNode }) {
           <UserMenu role={role} me={me} />
         </div>
       </header>
+      {role === "student" ? <LiveClassBanner path={path} /> : null}
       <main id="main" className="mx-auto max-w-[1200px] space-y-6 px-4 pb-28 pt-7 sm:px-8 lg:pb-12">{children}</main>
       <footer className="hidden px-6 pb-6 text-center text-xs text-muted lg:block">{site.college} · {site.demoNote}</footer>
       <BottomNav role={role} items={items} path={path} />

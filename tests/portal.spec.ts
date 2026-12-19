@@ -192,6 +192,61 @@ test("a code that is not a Gunivan attendance code is refused", async ({ browser
   await expect.poll(async () => (await ask()).error, { timeout: 8000 }).toBe("This is not a Gunivan attendance code.");
 });
 
+test("demo-day QR: students see a prompt on every page, reset clears the server, a new password keeps QR working", async ({ browser }, info) => {
+  test.skip(info.project.name !== "desktop", "uses the shared attendance server");
+  test.setTimeout(120_000);
+  const NEW = "Riya-new-pass-2026";
+  // If an earlier run stopped half way, put Riya's server password back to the demo one first.
+  const fix = (await browser.newContext()).request;
+  const stale = await fix.post("/api/live/login", { data: { email: "riya.das@gunivan.example", password: NEW, role: "student" } });
+  if (stale.ok()) await fix.post("/api/live/reset", { data: {} });
+  const tea = await (await browser.newContext()).newPage();
+  const stu = await (await browser.newContext()).newPage();
+  await login(tea, "teacher");
+  await skipTour(stu);
+  await stu.goto("/login/student");
+  await stu.getByLabel("Email").fill("riya.das@gunivan.example");
+  await stu.getByLabel("Password", { exact: true }).fill(PASS);
+  await stu.getByRole("button", { name: "Sign in", exact: true }).click();
+  await stu.waitForURL("**/student");
+
+  await tea.goto("/teacher/classes");
+  await tea.getByRole("button", { name: "Start" }).first().click();
+  // The student sees the prompt on any page, without opening QR check-in.
+  await stu.goto("/student/timetable");
+  await expect(stu.getByRole("link", { name: "Open QR check-in" })).toBeVisible({ timeout: 10_000 });
+
+  // Reset on the teacher's phone closes the class on the server too.
+  await tea.getByRole("button", { name: /^Demo/ }).click();
+  await tea.getByRole("button", { name: "Reset demo data" }).click();
+  await expect(tea.getByText(/including QR check-in/)).toBeVisible();
+  await expect(stu.getByRole("link", { name: "Open QR check-in" })).toBeHidden({ timeout: 10_000 });
+
+  // A changed password reaches the server: sign out, sign in with the new one, QR check-in still works.
+  await stu.goto("/student/profile");
+  await stu.getByLabel("Current password").fill(PASS);
+  await stu.getByLabel(/^New password/).fill(NEW);
+  await stu.getByLabel("Repeat new password").fill(NEW);
+  await stu.getByRole("button", { name: "Change password" }).click();
+  await expect(stu.getByText(/Password changed/)).toBeVisible();
+  await expect(stu.getByText(/still uses your old password/)).toHaveCount(0);
+  await stu.getByRole("button", { name: /Account menu/ }).click();
+  await stu.getByRole("button", { name: "Sign out" }).click();
+  await stu.waitForURL("**/login/student");
+  await stu.getByLabel("Email").fill("riya.das@gunivan.example");
+  await stu.getByLabel("Password", { exact: true }).fill(NEW);
+  await stu.getByRole("button", { name: "Sign in", exact: true }).click();
+  await stu.waitForURL("**/student");
+  await stu.goto("/student/qr");
+  await expect(stu.getByText("No class is taking attendance")).toBeVisible();
+  await expect(stu.getByText(/sign-in to the attendance server has expired/)).toHaveCount(0);
+
+  // Reset on the student's phone puts both passwords back to the demo one.
+  await stu.getByRole("button", { name: /^Demo/ }).click();
+  await stu.getByRole("button", { name: "Reset demo data" }).click();
+  await expect(stu.getByText(/including QR check-in/)).toBeVisible();
+});
+
 test("student leave goes to the class coordinator; coordinator approves", async ({ browser }) => {
   const ctx = await browser.newContext();
   const stu = await ctx.newPage();
