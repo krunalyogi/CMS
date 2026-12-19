@@ -1,20 +1,22 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- the QR code is a data: URL, so next/image cannot optimise it */
 
-import { ArrowDown, ArrowUp, BookOpenCheck, CalendarCheck, CheckCircle2, ClipboardCheck, ClipboardList, Copy, EyeOff, Flag, Minus, QrCode, ShieldCheck, Trophy } from "lucide-react";
+import { ArrowDown, ArrowUp, BookOpenCheck, CalendarCheck, CheckCircle2, ClipboardCheck, ClipboardList, EyeOff, Flag, Minus, QrCode, ShieldCheck, Smartphone, Trophy } from "lucide-react";
 import Link from "next/link";
 import QRCode from "qrcode";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Badge, Card, CardHeader, PageHeader, StatCard, StatGrid, cx, gradeTone } from "@/components/ui/card";
 import { Bar, Ring } from "@/components/ui/charts";
-import { Btn, Callout, Empty, Field, Modal, Segmented, Select, Textarea, done, toast } from "@/components/ui/kit";
-import { disputes, activeSessionFor, qr } from "@/lib/domain/actions-attendance";
+import { Btn, Callout, Empty, Field, Input, Modal, Segmented, Select, Textarea, done, toast } from "@/components/ui/kit";
+import { disputes, activeSessionFor } from "@/lib/domain/actions-attendance";
 import { admin, assignments } from "@/lib/domain/actions-academic";
-import { hasDeviceKey, signWithDeviceKey } from "@/lib/domain/device-key";
+import { createDeviceKey, deviceKeySupported, hasDeviceKey, signWithDeviceKey } from "@/lib/domain/device-key";
+import { liveApi, usePoll } from "@/lib/live/client";
+import { QR_REFRESH_SECONDS, encodeQr, signedText, type StudentState } from "@/lib/live/shared";
 import { DEMO_TODAY, daysBetween, fmtDate, fmtDateTime, fmtShort } from "@/lib/domain/dates";
 import { academicPct, assignmentPct, byId, currentSectionOf, effectiveStatus, enrolledOn, gradeFor, leaderboard, nameOf, recordFor, sectionLabel, tally } from "@/lib/domain/rules";
 import { ATT_LABEL, ATT_TONE, SessionRow, WeekTimetable, pctTone, roomOf, subjectOf } from "./parts";
-import { AnnouncementsView, DevicesCard, LeaveView, NotificationsView, ProfileView, titleCase, useCtx } from "./shared";
+import { AnnouncementsView, LeaveView, NotificationsView, ProfileView, titleCase, useCtx } from "./shared";
 import { audienceMatches } from "@/lib/domain/rules";
 
 function useMySubjects() {
@@ -259,87 +261,151 @@ export function StudentDisputes() {
 }
 
 /* ───────────── QR check-in ───────────── */
+const liveKey = (userId: string) => `live:${userId}`;
+const liveDeviceKey = (userId: string) => `gv-live-device:${userId}`;
+function phoneName() {
+  const ua = navigator.userAgent;
+  const os = /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iPhone" : /Windows/.test(ua) ? "Windows" : /Mac/.test(ua) ? "Mac" : "Phone";
+  const br = /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : /Firefox\//.test(ua) ? "Firefox" : "Browser";
+  return `${os}, ${br}`;
+}
+
+/**
+ * QR check-in runs on the attendance server, so the teacher's phone and this phone see the same class.
+ * The code is signed by a key made on this phone and carries a one-time number that expires in seconds.
+ */
 export function StudentQr() {
-  const { d, me } = useCtx();
-  const live = activeSessionFor(d, me.id);
-  const dev = d.devices.find((x) => x.studentId === me.id && x.thisBrowser && x.publicJwk);
-  const present = !!live && recordFor(d, live.id, me.id)?.status === "PRESENT";
-  const [keyHere, setKeyHere] = useState<boolean | null>(null);
+  const { me } = useCtx();
+  const [st, setSt] = useState<StudentState | null>(null);
+  const [problem, setProblem] = useState("");
+  const [keyOk, setKeyOk] = useState<boolean | null>(null);
   const [shown, setShown] = useState(false);
-  const [img, setImg] = useState("");
-  const [code, setCode] = useState("");
-  const [left, setLeft] = useState(30);
-  useEffect(() => {
-    hasDeviceKey(me.id).then(setKeyHere, () => setKeyHere(false));
-  }, [me.id, d.devices.length]);
-  const ready = !!dev && keyHere === true && !!live && !present;
-  const running = shown && ready;
-  const devId = dev?.id;
-  useEffect(() => {
-    if (!running || !devId) return;
-    let cancelled = false;
-    let expires = 0;
-    async function cycle() {
-      const r = qr.issue(devId!);
-      if (!r.ok) {
-        toast(r.message, "err");
-        setShown(false);
-        return;
-      }
-      const ch = r.data;
-      const sig = await signWithDeviceKey(me.id, `${ch.id}.${ch.nonce}`);
-      qr.attachSignature(ch.id, sig);
-      const payload = `${ch.id}.${sig}`;
-      const url = await QRCode.toDataURL(payload, { margin: 1, width: 260, color: { dark: "#0e1a3b", light: "#ffffff" } });
-      if (cancelled) return;
-      expires = ch.expiresAt;
-      setCode(payload);
-      setImg(url);
-    }
-    cycle();
-    const iv = setInterval(() => {
-      const s = Math.ceil((expires - Date.now()) / 1000);
-      setLeft(Math.max(0, Math.min(30, s)));
-      if (expires && s <= 0) cycle();
-    }, 500);
-    return () => {
-      cancelled = true;
-      clearInterval(iv);
-    };
-  }, [running, devId, me.id]);
+  const load = useCallback(async () => {
+    const r = await liveApi<StudentState>("student/state");
+    if (!r.ok) { setProblem(r.status === 401 ? "Your sign-in to the attendance server has expired. Sign out and sign in again." : r.error); return; }
+    setProblem("");
+    setSt(r.data);
+    setKeyOk(!!r.data.device && localStorage.getItem(liveDeviceKey(me.id)) === r.data.device.id && (await hasDeviceKey(liveKey(me.id))));
+  }, [me.id]);
+  usePoll(load, 2000);
+  const ses = st?.session ?? null;
 
   return (
     <>
-      <PageHeader title="QR check-in" subtitle="Show a fresh, signed QR code to your teacher. They confirm you in person." />
-      <div className="grid gap-6 lg:grid-cols-2">
+      <PageHeader title="QR check-in" subtitle="Show a fresh, signed QR code to your teacher when attendance is open." />
+      {problem ? <Callout tone="bad">{problem}</Callout> : null}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <Card className="space-y-4">
-          {!live ? (
-            <Empty icon={QrCode} title="No class is open right now">Your teacher opens attendance up to 15 minutes before a class starts. Use the Demo clock in the top bar to move time forward.</Empty>
-          ) : present ? (
-            <Callout tone="good" title="You are marked present">{subjectOf(d, live)?.name} · {live.start}. Nothing more to do.</Callout>
+          {!st ? <div role="status" aria-label="Loading" className="h-72 animate-pulse rounded-xl bg-raised" /> : !ses ? (
+            <Empty icon={QrCode} title="No class is taking attendance">Keep this page open. Your code appears here as soon as your teacher starts the class.</Empty>
+          ) : st.record ? (
+            <div aria-live="polite" className="py-6 text-center">
+              <CheckCircle2 aria-hidden className="mx-auto size-10 text-good" />
+              <h2 className="mt-3 text-[20px] font-semibold">You are marked present</h2>
+              <p className="mt-1 text-muted">{ses.subject} · {ses.room} · {new Date(st.record.at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false })}</p>
+              <p className="text-[13px] text-muted">{st.record.method === "QR" ? `Scanned by ${ses.teacher}` : `Marked by hand: ${st.record.reason}`}</p>
+            </div>
           ) : (
             <>
-              <div><p className="text-[13px] text-muted">Open for attendance</p><h2 className="text-lg font-semibold">{subjectOf(d, live)?.name}</h2><p className="text-muted">{live.start}–{live.end} · {roomOf(d, live)} · {nameOf(d, live.actualTeacherId)}</p></div>
-              {!dev || keyHere === false ? <Callout tone="warn" title="Register this device first">Add this browser as one of your devices on the right, then come back.</Callout> : null}
-              {running ? (
-                <div className="grid place-items-center gap-3">
-                  <div className="rounded-xl border border-line bg-white p-3">
-                    {img ? <img src={img} alt="Your attendance QR code. Show it to your teacher." width={260} height={260} className="size-64 max-w-full" /> : <div className="size-64 animate-pulse rounded-xl bg-line/70" />}
-                  </div>
-                  <div className="w-full max-w-64"><div className="mb-1 flex justify-between text-xs text-muted"><span>Refreshes automatically</span><span className="tabular-nums" aria-live="off">{left}s</span></div><Bar value={(left / 30) * 100} tone={left < 8 ? "amber" : "blue"} label="Time until the code refreshes" /></div>
-                  <Btn variant="secondary" size="sm" onClick={() => { navigator.clipboard?.writeText(code).then(() => toast("Code copied. Paste it into the teacher's scan box.")).catch(() => toast("Could not copy the code.", "err")); }}><Copy aria-hidden className="size-4" />Copy code text</Btn>
-                  <Btn variant="ghost" size="sm" onClick={() => setShown(false)}><EyeOff aria-hidden className="size-4" />Hide code</Btn>
-                </div>
+              <div><p className="text-[13px] text-muted">Open for attendance</p><h2 className="text-lg font-semibold">{ses.subject}</h2><p className="text-muted">{ses.room} · {ses.teacher}</p></div>
+              {!keyOk ? <Callout tone="warn" title="Register this phone first">Use the Registered phone section on this page. Your code can only come from your registered phone.</Callout> : shown ? (
+                <LiveCode userId={me.id} deviceId={st.device!.id} sessionId={ses.id} onHide={() => setShown(false)} />
               ) : (
-                <Btn onClick={() => setShown(true)} disabled={!ready} className="w-full"><QrCode aria-hidden className="size-4" />Show my QR code</Btn>
+                <Btn onClick={() => setShown(true)} className="w-full"><QrCode aria-hidden className="size-4" />Show my QR code</Btn>
               )}
             </>
           )}
-          <p className="flex items-start gap-2 text-xs text-muted"><ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0" />Each code lasts 30 seconds, works once, and is signed by a key that never leaves this browser. A screenshot is useless, and the teacher still has to confirm you are in the room.</p>
+          <p className="flex items-start gap-2 text-xs text-muted"><ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0" />A new code is made every {QR_REFRESH_SECONDS} seconds and each one works once. It is signed by a key that never leaves this phone, so a screenshot or a friend&apos;s phone cannot mark you present.</p>
         </Card>
-        <DevicesCard />
+        <ThisPhone st={st} keyOk={keyOk} onDone={load} />
       </div>
     </>
+  );
+}
+
+function ThisPhone({ st, keyOk, onDone }: { st: StudentState | null; keyOk: boolean | null; onDone: () => Promise<void> }) {
+  const { me } = useCtx();
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function register() {
+    setBusy(true);
+    try {
+      const jwk = await createDeviceKey(liveKey(me.id));
+      const r = await liveApi<{ id: string }>("student/device", { name: name.trim() || phoneName(), jwk });
+      if (!r.ok) throw new Error(r.error);
+      localStorage.setItem(liveDeviceKey(me.id), r.data.id);
+      toast("This phone is registered for QR check-in.");
+      await onDone();
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "This phone could not be registered.", "err");
+    }
+    setBusy(false);
+  }
+  return (
+    <Card className="space-y-4">
+      <CardHeader title="Registered phone" />
+      {!st ? null : keyOk ? (
+        <div className="flex items-center gap-3 rounded-xl border border-line px-4 py-3">
+          <Smartphone aria-hidden className="size-5 text-primary" />
+          <div className="min-w-0"><p className="font-medium">{st.device?.name}</p><p className="text-xs text-muted">This phone · registered {fmtDate(st.device!.createdAt.slice(0, 10))}</p></div>
+        </div>
+      ) : (
+        <>
+          <p className="text-muted">{st.device ? `Your registered phone is ${st.device.name}. Registering this one replaces it.` : "You have no registered phone yet."} The phone makes a private key that cannot be copied off it.</p>
+          {typeof window !== "undefined" && !deviceKeySupported() ? <Callout tone="bad">This browser cannot keep a private key. Open the portal in Chrome or Safari.</Callout> : (
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+              <Field label="Phone name" className="flex-1"><Input value={name} onChange={(e) => setName(e.target.value)} placeholder={typeof navigator === "undefined" ? "Phone" : phoneName()} maxLength={60} /></Field>
+              <Btn onClick={register} disabled={busy}><Smartphone aria-hidden className="size-4" />{busy ? "Registering…" : "Register this phone"}</Btn>
+            </div>
+          )}
+        </>
+      )}
+    </Card>
+  );
+}
+
+function LiveCode({ userId, deviceId, sessionId, onHide }: { userId: string; deviceId: string; sessionId: string; onHide: () => void }) {
+  const [src, setSrc] = useState("");
+  const [err, setErr] = useState("");
+  const [madeAt, setMadeAt] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout>;
+    async function make() {
+      const r = await liveApi<{ nonce: string }>("student/challenge", { sessionId });
+      if (!alive) return;
+      if (!r.ok) { setErr(r.error); timer = setTimeout(make, 3000); return; }
+      try {
+        const body = { s: sessionId, u: userId, d: deviceId, n: r.data.nonce, t: Date.now() };
+        const sig = await signWithDeviceKey(liveKey(userId), signedText(body));
+        const url = await QRCode.toDataURL(encodeQr({ ...body, sig }), { margin: 1, width: 320, errorCorrectionLevel: "L", color: { dark: "#0f1b33", light: "#ffffff" } });
+        if (!alive) return;
+        setSrc(url);
+        setErr("");
+        setMadeAt(Date.now());
+      } catch (e) {
+        setErr(e instanceof Error ? e.message : "Could not make the code.");
+      }
+      timer = setTimeout(make, QR_REFRESH_SECONDS * 1000);
+    }
+    make();
+    return () => { alive = false; clearTimeout(timer); };
+  }, [sessionId, userId, deviceId]);
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t); }, []);
+  const left = madeAt ? Math.max(0, QR_REFRESH_SECONDS - (now - madeAt) / 1000) : QR_REFRESH_SECONDS;
+  return (
+    <div className="grid place-items-center gap-3">
+      <div className="w-full max-w-[300px] rounded-xl border border-line bg-white p-2">
+        {src ? <img src={src} alt="Your attendance QR code. Show it to your teacher." className="aspect-square w-full" /> : <div className="aspect-square w-full animate-pulse rounded-lg bg-raised" />}
+      </div>
+      <div className="w-full max-w-[300px]">
+        <div className="mb-1 flex justify-between text-xs text-muted"><span>New code in</span><span className="tabular-nums">{Math.ceil(left)}s</span></div>
+        <Bar value={(left / QR_REFRESH_SECONDS) * 100} tone="blue" label="Time until the code refreshes" />
+      </div>
+      {err ? <p role="alert" className="text-[13px] text-bad">{err}</p> : null}
+      <Btn variant="ghost" size="sm" onClick={onHide}><EyeOff aria-hidden className="size-4" />Hide code</Btn>
+    </div>
   );
 }
 

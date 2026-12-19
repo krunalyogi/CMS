@@ -11,7 +11,7 @@ export function POST(req: NextRequest) {
     if (!me) return fail("Sign in first.", 401);
     const { sessionId } = (await req.json()) as { sessionId?: string };
     const q = await db();
-    const open = (await q(`select 1 from live_sessions where id = $1 and not closed and closes_at > now()`, [sessionId])).rows.length;
+    const open = (await q(`select 1 from live_sessions s join live_users u on u.id = $2 and u.section_id = s.section_id where s.id = $1 and not s.closed and s.closes_at > now()`, [sessionId, me.id])).rows.length;
     if (!open) return fail("Attendance for this class is closed.", 409);
     const nonce = randomBytes(12).toString("base64url");
     await q(`delete from live_challenges where expires_at < now() - interval '5 minutes'`);

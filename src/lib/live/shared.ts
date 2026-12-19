@@ -6,14 +6,6 @@ export const CHALLENGE_SECONDS = 20;
 export const QR_REFRESH_SECONDS = 15;
 export const MANUAL_REASONS = ["Phone not available", "Network or app problem", "QR code not working", "Other"] as const;
 
-export const SUBJECTS = [
-  { id: "ds", name: "Data Structures", room: "B-204" },
-  { id: "os", name: "Operating Systems", room: "B-204" },
-  { id: "cn", name: "Computer Networks", room: "B-204" },
-  { id: "dbms", name: "Database Management", room: "LAB-3" },
-] as const;
-export const SECTION = "CSE, Sem 5, A";
-
 export type QrBody = { s: string; u: string; d: string; n: string; t: number };
 export type QrPayload = QrBody & { sig: string };
 
@@ -38,12 +30,11 @@ export function decodeQr(text: string): QrPayload | null {
 export type StudentState = {
   me: { id: string; name: string; roll: string };
   device: { id: string; name: string; createdAt: string } | null;
-  session: { id: string; subject: string; room: string; teacher: string; closesAt: string } | null;
+  session: { id: string; localId: string; subject: string; room: string; teacher: string; closesAt: string } | null;
   record: { status: "PRESENT"; method: "QR" | "MANUAL"; reason: string | null; at: string } | null;
 };
-export type RosterRow = { id: string; name: string; roll: string; hasDevice: boolean; status: "PRESENT" | null; method: "QR" | "MANUAL" | null; reason: string | null; at: string | null };
-export type TeacherState = {
-  me: { id: string; name: string };
-  session: { id: string; subject: string; room: string; openedAt: string; closesAt: string; closed: boolean } | null;
-  roster: RosterRow[];
+/** What the server knows about one class register: who has checked in by QR or by hand. */
+export type LiveRegister = {
+  session: { id: string; localId: string; closesAt: string; closed: boolean } | null;
+  records: { studentId: string; method: "QR" | "MANUAL"; at: string }[];
 };

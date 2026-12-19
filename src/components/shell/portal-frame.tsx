@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { site } from "@/config";
 import { cx } from "@/components/ui/card";
+import { liveSignOut } from "@/lib/live/client";
 import { Tour, replayTour } from "./tour";
 import { Avatar, Btn, Field, Input, Modal, Skeleton, Toaster, toast } from "@/components/ui/kit";
 import { ensureLoaded, resetDemo, useDemo } from "@/lib/domain/core";
@@ -193,7 +194,7 @@ function UserMenu({ role, me }: { role: Role; me: User }) {
         <div className="absolute right-0 top-12 z-30 w-56 rounded-xl border border-line bg-surface p-1.5 shadow-pop">
           <p className="truncate px-3 py-2 text-xs text-muted">{me.email}</p>
           <Link href={hrefOf(role, "profile")} onClick={() => setOpen(false)} className="flex min-h-10 items-center rounded-lg px-3 hover:bg-canvas">Profile & security</Link>
-          <button type="button" onClick={() => { auth.logout(); router.push(`/login/${role}`); }} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-bad hover:bg-canvas">
+          <button type="button" onClick={() => { auth.logout(); if (role === "student" || role === "teacher") void liveSignOut(role); router.push(`/login/${role}`); }} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-bad hover:bg-canvas">
             <LogOut aria-hidden className="size-4" /> Sign out
           </button>
         </div>

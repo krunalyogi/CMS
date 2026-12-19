@@ -20,14 +20,6 @@ function useProgress(ms = 1000, delay = 120) {
   return p;
 }
 
-/** Counts the leading number of a label ("91%") up with the arc; other labels show as they are. */
-function countUp(label: string, p: number) {
-  const m = /^(\d+(?:\.\d+)?)(.*)$/.exec(label);
-  if (!m) return label;
-  const n = Number(m[1]);
-  return `${m[1].includes(".") ? (n * p).toFixed(1) : Math.round(n * p)}${m[2]}`;
-}
-
 export function Bar({ value, tone = "blue", label, i = 0 }: { value: number; tone?: "blue" | "green" | "amber" | "red"; label: string; i?: number }) {
   const color = { blue: "bg-primary", green: "bg-primary", amber: "bg-[#7fa8ea]", red: "bg-bad" }[tone];
   return (

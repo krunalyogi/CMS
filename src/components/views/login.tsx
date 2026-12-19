@@ -9,6 +9,7 @@ import { Btn, Callout, Field, Input } from "@/components/ui/kit";
 import { cx } from "@/components/ui/card";
 import { ensureLoaded } from "@/lib/domain/core";
 import { auth } from "@/lib/domain/actions-attendance";
+import { liveSignIn } from "@/lib/live/client";
 import { DEMO_PASSWORD } from "@/lib/domain/seed";
 import { byId } from "@/lib/domain/rules";
 import type { Role } from "@/lib/domain/types";
@@ -97,10 +98,6 @@ export function RoleChooser() {
               </li>
             ))}
           </ul>
-          <Link href="/live" className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-primary/40 px-4 py-3 text-[13.5px] hover:bg-primary-soft">
-            <span><span className="block font-medium text-link">Live QR attendance prototype</span><span className="block text-xs text-muted">Real server: one phone shows the code, another scans it.</span></span>
-            <ArrowRight aria-hidden className="size-4 shrink-0 text-link" />
-          </Link>
           <p className="text-center text-xs text-muted">{site.demoNote}</p>
         </div>
       </main>
@@ -125,12 +122,15 @@ export function LoginView({ role }: { role: Role }) {
     if (me && me.status === "ACTIVE" && me.role === role) router.replace(`/${me.role}`);
   }, [hydrated, role, router]);
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError("");
     const r = auth.login(email, password, role);
-    if (r.ok) router.push(`/${r.data.role}`);
+    if (r.ok) {
+      await liveSignIn(email, password, r.data.role);
+      router.push(`/${r.data.role}`);
+    }
     else {
       setError(r.message);
       setBusy(false);

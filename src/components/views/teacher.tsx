@@ -1,15 +1,17 @@
 "use client";
 
-import { BookOpenCheck, Camera, CheckCircle2, ClipboardList, DoorOpen, Flag, Play, Plane, QrCode, Users } from "lucide-react";
+import { BookOpenCheck, CheckCircle2, ClipboardList, DoorOpen, Flag, Play, Plane, QrCode, ScanLine, Users, XCircle } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge, Card, CardHeader, PageHeader, StatCard, StatGrid, cx } from "@/components/ui/card";
 import { Bar } from "@/components/ui/charts";
 import { Btn, Callout, DataTable, Empty, Field, Input, Modal, Segmented, Select, Td, Textarea, done, toast } from "@/components/ui/kit";
 import { getState } from "@/lib/domain/core";
-import { correctionApprover, disputes, qr, sessions, stageReviewer } from "@/lib/domain/actions-attendance";
+import { correctionApprover, disputes, sessions, stageReviewer } from "@/lib/domain/actions-attendance";
 import { assignments, leaves, marks } from "@/lib/domain/actions-academic";
-import { verifyDeviceSignature } from "@/lib/domain/device-key";
+import { liveApi, usePoll } from "@/lib/live/client";
+import type { LiveRegister } from "@/lib/live/shared";
+import { Scanner } from "@/components/ui/scanner";
 import { DEMO_TODAY, addDays, fmtDate, fmtShort } from "@/lib/domain/dates";
 import { byId, coordinatedSections, coordinatorOf, currentSectionOf, effectiveStatus, eligibleStudents, nameOf, recordFor, sectionLabel, subjectName, tally } from "@/lib/domain/rules";
 import { MANUAL_REASONS, type AttendanceStatus, type ClassSession, type DemoState, type ManualReason } from "@/lib/domain/types";
@@ -17,97 +19,65 @@ import { ATT_LABEL, ATT_TONE, SessionRow, WeekTimetable, pctTone, roomOf, subjec
 import { AnnouncementsView, LEAVE_TONE, MyLeaves, NotificationsView, ProfileView, titleCase, useCtx } from "./shared";
 
 /* ───────────── QR scanning (teacher side) ───────────── */
-type Detector = { detect: (v: HTMLVideoElement) => Promise<{ rawValue: string }[]> };
-declare global {
-  interface Window {
-    BarcodeDetector?: new (o: { formats: string[] }) => Detector;
-  }
-}
-function CameraScan({ onCode, onClose }: { onCode: (v: string) => void; onClose: () => void }) {
-  const video = useRef<HTMLVideoElement>(null);
-  const [err, setErr] = useState("");
-  useEffect(() => {
-    let stream: MediaStream | undefined;
-    let stop = false;
-    (async () => {
-      try {
-        const det = new window.BarcodeDetector!({ formats: ["qr_code"] });
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-        if (!video.current) return;
-        video.current.srcObject = stream;
-        await video.current.play();
-        while (!stop) {
-          const found = await det.detect(video.current).catch(() => []);
-          if (found[0]) {
-            onCode(found[0].rawValue);
-            return;
-          }
-          await new Promise((r) => setTimeout(r, 300));
-        }
-      } catch {
-        setErr("Camera access was blocked or is unavailable. Paste the code instead.");
-      }
-    })();
-    return () => {
-      stop = true;
-      stream?.getTracks().forEach((t) => t.stop());
-    };
-  }, [onCode]);
-  return (
-    <div className="space-y-3">
-      {err ? <Callout tone="warn">{err}</Callout> : <video ref={video} muted playsInline aria-label="Camera preview for scanning a QR code" className="aspect-square w-full max-w-sm rounded-xl bg-ink object-cover" />}
-      <Btn variant="secondary" onClick={onClose}>Close camera</Btn>
-    </div>
-  );
+/** Opens QR check-in on the attendance server for a class started here. Safe to call again. */
+export function openLiveClass(d: DemoState, s: ClassSession) {
+  const mins = Math.max(10, (Date.parse(`2000-01-01T${s.end}:00`) - Date.parse(`2000-01-01T${s.start}:00`)) / 60_000 + 15);
+  return liveApi<LiveRegister>("teacher/start", { localId: s.id, sectionId: s.sectionId, subject: subjectOf(d, s)?.name ?? "Class", room: roomOf(d, s), minutes: mins });
 }
 
-function QrConfirm() {
-  const { d } = useCtx();
-  const [code, setCode] = useState("");
+type ScanNote = { ok: boolean; text: string };
+function LiveScan({ s }: { s: ClassSession }) {
+  const [problem, setProblem] = useState("");
+  const [connected, setConnected] = useState(false);
   const [camera, setCamera] = useState(false);
-  const [pending, setPending] = useState<{ challengeId: string; studentId: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const canCamera = typeof window !== "undefined" && !!window.BarcodeDetector;
+  const [note, setNote] = useState<ScanNote | null>(null);
+  const seen = useRef(new Map<string, number>());
 
-  async function check(raw: string) {
-    setBusy(true);
-    const [id, sig] = raw.trim().split(".");
+  // Make sure the server has this class open, then keep the register in step with check-ins.
+  useEffect(() => {
+    openLiveClass(getState(), s).then((r) => { if (r.ok) setConnected(true); else setProblem(r.status === 401 ? "Your sign-in to the attendance server has expired. Sign out and sign in again to scan QR codes." : r.error); });
+  }, [s]);
+  const sync = useCallback(async () => {
+    const r = await liveApi<LiveRegister>(`teacher/state?class=${encodeURIComponent(s.id)}`);
+    if (!r.ok) return;
     const cur = getState();
-    const ch = cur.challenges.find((c) => c.id === id);
-    const dev = ch ? cur.devices.find((x) => x.id === ch.deviceId) : undefined;
-    const valid = !!(ch && dev?.publicJwk && sig && (await verifyDeviceSignature(dev.publicJwk, `${ch.id}.${ch.nonce}`, sig)));
-    const r = qr.verify(raw, valid);
-    if (done(r)) {
-      setPending(r.data);
-      setCode("");
-    }
+    for (const rec of r.data.records) if (rec.method === "QR" && recordFor(cur, s.id, rec.studentId)?.status !== "PRESENT") sessions.markQr(s.id, rec.studentId);
+  }, [s.id]);
+  usePoll(sync, 2500, connected);
+
+  async function onCode(text: string) {
+    const now = Date.now();
+    if ((seen.current.get(text) ?? 0) > now - 4000) return;
+    seen.current.set(text, now);
+    setBusy(true);
+    const r = await liveApi<{ studentId: string; name: string; already: boolean; localId: string }>("teacher/scan", { code: text });
     setBusy(false);
+    if (!r.ok) return setNote({ ok: false, text: r.error });
+    if (r.data.localId !== s.id) return setNote({ ok: false, text: `${r.data.name}'s code is for another of your classes.` });
+    sessions.markQr(s.id, r.data.studentId);
+    navigator.vibrate?.(60);
+    setNote({ ok: true, text: r.data.already ? `${r.data.name} was already marked present` : `${r.data.name} marked present` });
   }
-  const onCamera = (v: string) => {
-    setCamera(false);
-    check(v);
-  };
+
   return (
     <div className="space-y-3 rounded-xl border border-line p-4">
-      <h3 className="flex items-center gap-2 font-semibold"><QrCode aria-hidden className="size-4" />Scan a student&apos;s QR code</h3>
-      {pending ? (
-        <Callout tone="good" title={`Code verified for ${nameOf(d, pending.studentId)}`}>
-          <p>Check that this is the student standing in front of you, then confirm. Nothing is recorded until you do.</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Btn onClick={() => { done(qr.confirm(pending.challengeId)); setPending(null); }}><CheckCircle2 aria-hidden className="size-4" />Confirm {byId(d.users, pending.studentId)?.name.split(" ")[0]} is present</Btn>
-            <Btn variant="secondary" onClick={() => setPending(null)}>Not this student</Btn>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 font-semibold"><QrCode aria-hidden className="size-4" />QR check-in</h3>
+        {connected && !camera ? <Btn size="sm" onClick={() => { setNote(null); setCamera(true); }}><ScanLine aria-hidden className="size-4" />Scan with camera</Btn> : null}
+      </div>
+      {problem ? <Callout tone="warn">{problem}</Callout> : null}
+      {camera ? (
+        <>
+          <Scanner onCode={onCode} paused={busy} />
+          <div aria-live="polite" className="min-h-6">
+            {note ? <p className={cx("flex items-center gap-2 font-medium", note.ok ? "text-good" : "text-bad")}>{note.ok ? <CheckCircle2 aria-hidden className="size-5 shrink-0" /> : <XCircle aria-hidden className="size-5 shrink-0" />}{note.text}</p> : <p className="text-muted">Point the camera at a student&apos;s QR code. It keeps scanning, one student after another.</p>}
           </div>
-        </Callout>
-      ) : camera ? (
-        <CameraScan onCode={onCamera} onClose={() => setCamera(false)} />
+          <Btn size="sm" variant="secondary" onClick={() => setCamera(false)}>Stop scanning</Btn>
+        </>
       ) : (
-        <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); check(code); }}>
-          <Field label="Code from the student's screen" className="min-w-52 flex-1"><Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Paste the copied code" autoComplete="off" /></Field>
-          <Btn type="submit" disabled={!code.trim() || busy}>Verify code</Btn>
-          {canCamera ? <Btn variant="secondary" onClick={() => setCamera(true)}><Camera aria-hidden className="size-4" />Use camera</Btn> : null}
-        </form>
+        <p className="text-xs text-muted">{connected ? "Students open QR check-in on their phone and show the code. Scanning marks them present here at once." : "Connecting to the attendance server…"}</p>
       )}
-      <p className="text-xs text-muted">Step 1 checks the code is genuine and fresh. Step 2 is your confirmation. If someone has no phone, mark them present by hand below.</p>
     </div>
   );
 }
@@ -127,16 +97,20 @@ function ClassRegister({ s, onClose }: { s: ClassSession; onClose: () => void })
   const set = (id: string, v: AttendanceStatus) => {
     const r = sessions.mark(s.id, id, v, reason);
     if (!r.ok) toast(r.message, "err");
+    else void liveApi("teacher/mark", { localId: s.id, studentId: id, reason, present: v === "PRESENT" });
   };
   const submit = (confirmZero = false) => {
     const r = sessions.submit(s.id, { confirmZeroPresent: confirmZero });
     if (!r.ok && r.code === "CONFIRM_ZERO_PRESENT") return setZero(true);
-    if (done(r)) onClose();
+    if (done(r)) {
+      void liveApi("teacher/close", { localId: s.id });
+      onClose();
+    }
   };
   return (
     <div className="space-y-4">
       <p className="text-muted">{subjectOf(d, s)?.name} · {sectionLabel(d, s.sectionId)} · {fmtShort(s.date)} {s.start}–{s.end} · {roomOf(d, s)}</p>
-      {editable ? <QrConfirm /> : <Callout tone={st === "LOCKED" ? "warn" : "info"}>{st === "LOCKED" ? "This register is locked. Changes need HOD approval." : "Submitted. You can request a correction for any student; the HOD approves it."}</Callout>}
+      {editable ? <LiveScan s={s} /> : <Callout tone={st === "LOCKED" ? "warn" : "info"}>{st === "LOCKED" ? "This register is locked. Changes need the class coordinator's approval." : "Submitted. You can request a correction for any student; the class coordinator approves it."}</Callout>}
       {editable ? (
         <Field label="Reason when you mark someone present by hand" hint="Applies to the Present buttons below. QR check-in needs no reason.">
           <Select value={reason} onChange={(e) => setReason(e.target.value as ManualReason)}>{MANUAL_REASONS.map((r) => <option key={r}>{r}</option>)}</Select>
@@ -183,10 +157,10 @@ function ClassRegister({ s, onClose }: { s: ClassSession; onClose: () => void })
       <Modal open={!!fix} onClose={() => setFix(null)} title="Request a correction">
         {fix ? (
           <div className="space-y-4">
-            <p>Change {nameOf(d, fix.studentId)} to <strong>{ATT_LABEL[fix.to]}</strong>. The HOD reviews it and the change is logged.</p>
+            <p>Change {nameOf(d, fix.studentId)} to <strong>{ATT_LABEL[fix.to]}</strong>. The class coordinator reviews it and the change is logged.</p>
             <Field label="Change to"><Select value={fix.to} onChange={(e) => setFix({ ...fix, to: e.target.value as AttendanceStatus })}>{(["PRESENT", "ABSENT", "EXCUSED"] as const).map((v) => <option key={v} value={v}>{ATT_LABEL[v]}</option>)}</Select></Field>
             <Field label="Reason"><Textarea value={why} onChange={(e) => setWhy(e.target.value)} /></Field>
-            <div className="flex justify-end gap-2"><Btn variant="secondary" onClick={() => setFix(null)}>Cancel</Btn><Btn onClick={() => { if (done(disputes.requestCorrection(s.id, fix.studentId, fix.to, why))) { setFix(null); setWhy(""); } }}>Send to HOD</Btn></div>
+            <div className="flex justify-end gap-2"><Btn variant="secondary" onClick={() => setFix(null)}>Cancel</Btn><Btn onClick={() => { if (done(disputes.requestCorrection(s.id, fix.studentId, fix.to, why))) { setFix(null); setWhy(""); } }}>Send for approval</Btn></div>
           </div>
         ) : null}
       </Modal>
@@ -233,7 +207,7 @@ export function TeacherClasses() {
               return (
                 <SessionRow key={s.id} d={d} s={s} who="section">
                   {tab !== "today" ? <span className="text-xs text-muted">{fmtShort(s.date)}</span> : null}
-                  {st === "SCHEDULED" && s.date === DEMO_TODAY ? <Btn size="sm" onClick={() => done(sessions.start(s.id))}><Play aria-hidden className="size-4" />Start</Btn> : null}
+                  {st === "SCHEDULED" && s.date === DEMO_TODAY ? <Btn size="sm" onClick={() => { if (done(sessions.start(s.id))) void openLiveClass(d, s); }}><Play aria-hidden className="size-4" />Start</Btn> : null}
                   {st === "SCHEDULED" ? <Btn size="sm" variant="ghost" onClick={() => setCancel(s)}>Cancel</Btn> : null}
                   {st === "ACTIVE" ? <Btn size="sm" onClick={() => setOpen(s.id)}>Open register</Btn> : null}
                   {st === "SUBMITTED" || st === "LOCKED" ? <Btn size="sm" variant="secondary" onClick={() => setOpen(s.id)}>View</Btn> : null}
@@ -521,7 +495,7 @@ export function ReviewDisputes() {
       <Modal open={!!act && !!dp} onClose={() => setAct(null)} title={act ? LABEL[act.action] : ""}>
         {act ? (
           <div className="space-y-4">
-            {act.action === "ACCEPT" ? <p>The record is corrected to present and the change is logged. If the register is already locked it goes to the HOD for approval.</p> : null}
+            {act.action === "ACCEPT" ? <p>The record is corrected to present and the change is logged. If the register is already locked it goes to the class coordinator for approval.</p> : null}
             <Field label="Note for the student" hint="They will see this."><Textarea value={note} onChange={(e) => setNote(e.target.value)} /></Field>
             <div className="flex justify-end gap-2"><Btn variant="secondary" onClick={() => setAct(null)}>Cancel</Btn><Btn variant={act.action === "REJECT" ? "danger" : "primary"} onClick={() => { if (done(disputes.resolve(act.id, act.action, note))) setAct(null); }}>{LABEL[act.action]}</Btn></div>
           </div>

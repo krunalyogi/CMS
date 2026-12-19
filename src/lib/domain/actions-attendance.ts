@@ -215,6 +215,19 @@ export const sessions = {
       return good();
     });
   },
+  /** Records a QR check-in that the attendance server has already verified (signature, one-time number, device). */
+  markQr(sessionId: string, studentId: string) {
+    return tx((d, me) => {
+      const s = byId(d.sessions, sessionId);
+      if (!s || s.actualTeacherId !== me.id) return fail("FORBIDDEN", "You are not taking this class.");
+      if (s.status !== "ACTIVE") return fail("SESSION_NOT_ACTIVE", "Attendance can only be marked while the class is open.");
+      if (!enrolledOn(d, studentId, s.sectionId, s.date)) return fail("NOT_ENROLLED", "This student is not enrolled in the class.");
+      if (recordFor(d, sessionId, studentId)?.status === "PRESENT") return good();
+      d.attendance = d.attendance.filter((r) => !(r.sessionId === sessionId && r.studentId === studentId));
+      d.attendance.push({ sessionId, studentId, status: "PRESENT", source: "QR", by: me.id, at: d.now });
+      return good();
+    });
+  },
   /** Atomic finalisation: unmarked eligible students become ABSENT and the class becomes SUBMITTED, or nothing changes. */
   submit(sessionId: string, opts: { confirmZeroPresent?: boolean } = {}) {
     return tx((d, me) => {

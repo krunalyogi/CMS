@@ -1,5 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import jsQR from "jsqr";
+import sharp from "sharp";
 import { NAV } from "../src/components/shell/nav";
 
 const PASS = "Demo@2026pass";
@@ -126,50 +128,50 @@ for (const role of Object.keys(ACCOUNTS) as R[]) {
   });
 }
 
-test("attendance flow: teacher starts, QR is verified and confirmed, submit, student disputes", async ({ browser }) => {
+async function readQr(page: Page) {
+  const img = page.getByRole("img", { name: /attendance QR code/ });
+  await expect(img).toBeVisible();
+  await expect(img).toHaveAttribute("src", /^data:image\/png/);
+  const src = (await img.getAttribute("src"))!;
+  const { data, info } = await sharp(Buffer.from(src.split(",")[1], "base64")).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  return jsQR(new Uint8ClampedArray(data), info.width, info.height)!.data;
+}
+
+test("QR attendance across two phones: teacher starts in the portal, student shows a signed code, teacher scans, submit, dispute", async ({ browser }, info) => {
+  // The attendance server is shared, so this runs once rather than once per device project.
+  test.skip(info.project.name !== "desktop", "uses the shared attendance server");
   test.setTimeout(120_000);
-  const ctx = await browser.newContext();
-  const stu = await ctx.newPage();
-  const tea = await ctx.newPage();
-  await login(stu, "student");
+  const tea = await (await browser.newContext()).newPage();
+  const stu = await (await browser.newContext()).newPage();
   await login(tea, "teacher");
+  await login(stu, "student");
 
   // The demo clock starts at 09:10; the teacher's 09:00 class is inside the 30-minute start window.
   await tea.goto("/teacher/classes");
-  const start = tea.getByRole("button", { name: "Start" }).first();
-  await expect(start).toBeVisible();
-  await start.click();
-  await expect(tea.getByRole("button", { name: "Open register" }).first()).toBeVisible();
-
-  // Student registers this browser and shows a QR.
-  await stu.goto("/student/qr");
-  await stu.getByRole("button", { name: "Register this device" }).click();
-  await expect(stu.getByText("This browser is registered and ready")).toBeVisible();
-  await stu.getByRole("button", { name: "Show my QR code" }).click();
-  await expect(stu.getByRole("img", { name: /attendance QR code/ })).toBeVisible();
-  await stu.getByRole("button", { name: "Copy code text" }).evaluate(() => {});
-  const code = await stu.evaluate(async () => {
-    const t = Array.from(document.querySelectorAll("button")).find((b) => b.textContent?.includes("Copy code text"));
-    let v = "";
-    const orig = navigator.clipboard?.writeText?.bind(navigator.clipboard);
-    Object.defineProperty(navigator, "clipboard", { value: { writeText: async (s: string) => { v = s; return orig?.(s); } }, configurable: true });
-    t?.click();
-    await new Promise((r) => setTimeout(r, 200));
-    return v;
-  });
-  expect(code).toMatch(/^ch-\d+\./);
-
-  // Teacher verifies, then confirms.
+  await tea.getByRole("button", { name: "Start" }).first().click();
   await tea.getByRole("button", { name: "Open register" }).first().click();
-  await tea.getByLabel("Code from the student's screen").fill(code);
-  await tea.getByRole("button", { name: "Verify code" }).click();
-  await expect(tea.getByText(/Code verified for Aarav Mehta/)).toBeVisible();
-  await tea.getByRole("button", { name: /Confirm Aarav is present/ }).click();
-  await expect(tea.getByRole("button", { name: "Present for Aarav Mehta" }).or(tea.getByRole("group", { name: "Attendance for Aarav Mehta" }).getByRole("button", { name: "Present" }))).toHaveAttribute("aria-pressed", "true");
-  // Student sees they are present.
-  await expect(stu.getByText("You are marked present")).toBeVisible();
+  await expect(tea.getByRole("button", { name: "Scan with camera" })).toBeVisible();
 
-  // Submit: everyone else becomes absent.
+  // The student's phone registers once, then shows the code.
+  await stu.goto("/student/qr");
+  await stu.getByRole("button", { name: "Register this phone" }).click();
+  await stu.getByRole("button", { name: "Show my QR code" }).click();
+  const code = await readQr(stu);
+  expect(code.startsWith("GV1.")).toBe(true);
+
+  const scan = (c: string) => tea.evaluate(async (c) => { const r = await fetch("/api/live/teacher/scan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: c }) }); return { status: r.status, body: await r.json() }; }, c);
+  // A forged code (signature changed) is refused.
+  const forged = JSON.parse(Buffer.from(code.slice(4), "base64url").toString());
+  forged.sig = (forged.sig.startsWith("A") ? "B" : "A") + forged.sig.slice(1);
+  expect((await scan("GV1." + Buffer.from(JSON.stringify(forged)).toString("base64url"))).status).toBe(422);
+
+  expect((await scan(code)).body).toMatchObject({ ok: true, already: false, name: "Aarav Mehta" });
+  // The register on the teacher's phone and the student's phone both update.
+  await expect(tea.getByRole("group", { name: "Attendance for Aarav Mehta" }).getByRole("button", { name: "Present" })).toHaveAttribute("aria-pressed", "true", { timeout: 8000 });
+  await expect(stu.getByRole("heading", { name: "You are marked present" })).toBeVisible({ timeout: 8000 });
+  // The same code cannot be used again.
+  expect((await scan(code)).body).toMatchObject({ already: true });
+
   await tea.getByRole("button", { name: "Submit attendance" }).click();
   await expect(tea.getByText(/Attendance submitted/)).toBeVisible();
 
@@ -180,20 +182,14 @@ test("attendance flow: teacher starts, QR is verified and confirmed, submit, stu
   await stu.getByLabel("What happened?").fill("I was at the placement drive with permission.");
   await stu.getByRole("button", { name: "Send dispute" }).click();
   await expect(stu.getByText("Dispute sent to your teacher.")).toBeVisible();
-  await ctx.close();
 });
 
-test("a replayed or unconfirmed QR code is refused", async ({ browser }) => {
-  const ctx = await browser.newContext();
-  const tea = await ctx.newPage();
+test("a code that is not a Gunivan attendance code is refused", async ({ browser }, info) => {
+  test.skip(info.project.name !== "desktop", "uses the shared attendance server");
+  const tea = await (await browser.newContext()).newPage();
   await login(tea, "teacher");
-  await tea.goto("/teacher/classes");
-  await tea.getByRole("button", { name: "Start" }).first().click();
-  await tea.getByRole("button", { name: "Open register" }).first().click();
-  await tea.getByLabel("Code from the student's screen").fill("ch-999.fakesignature");
-  await tea.getByRole("button", { name: "Verify code" }).click();
-  await expect(tea.getByText("That QR code is not recognised.")).toBeVisible();
-  await ctx.close();
+  const ask = () => tea.evaluate(async () => (await fetch("/api/live/teacher/scan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: "hello" }) })).json());
+  await expect.poll(async () => (await ask()).error, { timeout: 8000 }).toBe("This is not a Gunivan attendance code.");
 });
 
 test("student leave goes to the class coordinator; coordinator approves", async ({ browser }) => {
