@@ -1,20 +1,53 @@
-import type { CSSProperties } from "react";
+"use client";
+import { useEffect, useState, type CSSProperties } from "react";
 import { cx } from "./card";
 
-/** Ring chart. The centre label carries the number, so colour is never the only signal. */
+/** 0 → 1 over `ms` with ease-out, driven by requestAnimationFrame so the arc and the number move together. */
+function useProgress(ms = 1000, delay = 120) {
+  const [p, setP] = useState(0);
+  useEffect(() => {
+    const instant = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let raf = 0;
+    const t0 = performance.now() + (instant ? -ms : delay);
+    const tick = (now: number) => {
+      const x = Math.min(1, Math.max(0, (now - t0) / ms));
+      setP(1 - Math.pow(1 - x, 3));
+      if (x < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [ms, delay]);
+  return p;
+}
+
+/** Counts the leading number of a label ("91%") up with the arc; other labels show as they are. */
+function countUp(label: string, p: number) {
+  const m = /^(\d+(?:\.\d+)?)(.*)$/.exec(label);
+  if (!m) return label;
+  const n = Number(m[1]);
+  return `${m[1].includes(".") ? (n * p).toFixed(1) : Math.round(n * p)}${m[2]}`;
+}
+
+/** Ring chart. One continuous sweep fills the segments in order; the centre label carries the number. */
 export function Donut({ segments, centre, sub, size = 168 }: { segments: { label: string; value: number; color: string }[]; centre: string; sub: string; size?: number }) {
+  const p = useProgress();
   const total = segments.reduce((s, x) => s + x.value, 0);
   const r = 52;
   const c = 2 * Math.PI * r;
+  const gap = segments.length > 1 ? 14 : 0;
   const arcs = segments.map((s, i) => ({ ...s, len: (s.value / total) * c, start: segments.slice(0, i).reduce((n, x) => n + (x.value / total) * c, 0) }));
+  const swept = p * c;
   return (
     <svg viewBox="0 0 140 140" width={size} height={size} role="img" aria-label={`${centre} ${sub}. ${segments.map((s) => `${s.label} ${s.value}%`).join(", ")}`}>
+      <circle cx="70" cy="70" r={r} fill="none" stroke="var(--c-line)" strokeWidth="14" />
       <g transform="rotate(-90 70 70)">
-        {arcs.map((s) => (
-          <circle key={s.label} cx="70" cy="70" r={r} fill="none" stroke={s.color} strokeWidth="14" strokeLinecap="round" strokeDasharray={`${Math.max(s.len - 4, 0)} ${c}`} strokeDashoffset={-s.start} className="sweep" style={{ "--len": `${c}` } as CSSProperties} />
-        ))}
+        {arcs.map((s) => {
+          const shown = Math.min(Math.max(swept - s.start, 0), Math.max(s.len - gap, 0));
+          if (shown <= 0.5) return null;
+          return <circle key={s.label} cx="70" cy="70" r={r} fill="none" stroke={s.color} strokeWidth="14" strokeLinecap="round" strokeDasharray={`${shown} ${c}`} strokeDashoffset={-(s.start + gap / 2)} />;
+        })}
       </g>
-      <text x="70" y="68" textAnchor="middle" className="fill-ink text-[22px] font-semibold">{centre}</text>
+      <text x="70" y="68" textAnchor="middle" className="fill-ink text-[22px] font-semibold tabular-nums">{countUp(centre, p)}</text>
       <text x="70" y="86" textAnchor="middle" className="fill-muted text-[9px]">{sub}</text>
     </svg>
   );
@@ -55,19 +88,20 @@ export function Trend({ points, labels }: { points: number[]; labels: string[] }
 
 /** Single-value progress ring; the number in the centre carries the meaning, colour only reinforces it. */
 export function Ring({ value, label, size = 120, sub }: { value: number | null; label: string; size?: number; sub?: string }) {
+  const p = useProgress();
   const r = 52;
   const c = 2 * Math.PI * r;
   const v = Math.max(0, Math.min(100, value ?? 0));
-  const color = "var(--c-chart-a)";
+  const shown = (v / 100) * c * p;
   return (
     <svg viewBox="0 0 140 140" width={size} height={size} role="img" aria-label={`${label}: ${value === null ? "no data" : `${Math.round(v)}%`}`}>
       <circle cx="70" cy="70" r={r} fill="none" stroke="var(--c-line)" strokeWidth="14" />
-      {value === null ? null : (
+      {value === null || shown <= 0.5 ? null : (
         <g transform="rotate(-90 70 70)">
-          <circle cx="70" cy="70" r={r} fill="none" stroke={color} strokeWidth="14" strokeLinecap="round" strokeDasharray={`${(v / 100) * c} ${c}`} className="sweep" style={{ "--len": `${(v / 100) * c}` } as CSSProperties} />
+          <circle cx="70" cy="70" r={r} fill="none" stroke="var(--c-chart-a)" strokeWidth="14" strokeLinecap="round" strokeDasharray={`${shown} ${c}`} />
         </g>
       )}
-      <text x="70" y={sub ? 68 : 77} textAnchor="middle" className="fill-ink text-[28px] font-semibold">{value === null ? "—" : `${Math.round(v)}%`}</text>
+      <text x="70" y={sub ? 68 : 77} textAnchor="middle" className="fill-ink text-[28px] font-semibold tabular-nums">{value === null ? "—" : `${Math.round(v * p)}%`}</text>
       {sub ? <text x="70" y="88" textAnchor="middle" className="fill-muted text-[10px]">{sub}</text> : null}
     </svg>
   );

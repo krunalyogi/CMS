@@ -146,7 +146,7 @@ export function StudentAttendance() {
       <PageHeader title="Attendance" subtitle="Excused classes are left out of the percentage." />
       <div className="grid gap-6 lg:grid-cols-[auto_1fr]">
         <Card className="grid place-items-center">
-          {overall.pct === null ? <Empty icon={ClipboardCheck} title="No classes counted yet" /> : <Donut centre={`${overall.pct}%`} sub="attendance" segments={[{ label: "Present", value: overall.pct, color: "#0e6a31" }, { label: "Absent", value: 100 - overall.pct || 0.01, color: "#c42b2b" }]} />}
+          {overall.pct === null ? <Empty icon={ClipboardCheck} title="No classes counted yet" /> : <Donut centre={`${overall.pct}%`} sub="attendance" segments={[{ label: "Present", value: overall.pct, color: "var(--c-chart-a)" }, { label: "Absent", value: 100 - overall.pct || 0.01, color: "var(--c-chart-b)" }]} />}
           <p className="mt-2 text-center text-muted">{overall.present} present · {overall.absent} absent · {overall.excused} excused</p>
         </Card>
         <Card>
