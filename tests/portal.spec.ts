@@ -11,7 +11,9 @@ const ACCOUNTS = {
 } as const;
 type R = keyof typeof ACCOUNTS;
 
+const skipTour = (page: Page) => page.context().addInitScript(() => localStorage.setItem("gunivan-skip-tour", "1"));
 async function login(page: Page, role: R) {
+  await skipTour(page);
   await page.goto(`/login/${role}`);
   await page.getByLabel("Email").fill(ACCOUNTS[role]);
   await page.getByLabel("Password", { exact: true }).fill(PASS);
@@ -54,6 +56,7 @@ test.describe("login", () => {
     test.setTimeout(60_000);
     const ctx = await browser.newContext({ baseURL });
     const page = await ctx.newPage();
+    await skipTour(page);
     await page.goto("/login/student");
     await page.evaluate(() => navigator.serviceWorker.ready);
     await expect.poll(() => page.evaluate(async () => (await (await caches.open((await caches.keys())[0])).keys()).length), { timeout: 30_000 }).toBeGreaterThan(30);
@@ -70,6 +73,30 @@ test.describe("login", () => {
     await expect(page.getByRole("heading", { name: "Attendance", exact: true }).first()).toBeVisible();
     await ctx.close();
   });
+  test("first sign-in shows a short welcome tour that can be finished and replayed", async ({ page }) => {
+    await page.goto("/login/student");
+    await page.getByLabel("Email").fill(ACCOUNTS.student);
+    await page.getByLabel("Password", { exact: true }).fill(PASS);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    const tour = page.getByRole("dialog", { name: /Welcome, Aarav/ });
+    await expect(tour).toBeVisible();
+    await tour.getByRole("button", { name: "Next" }).click();
+    await tour.getByRole("button", { name: "Next" }).click();
+    await tour.getByRole("button", { name: "Get started" }).click();
+    await expect(tour).toBeHidden();
+    await page.reload();
+    await expect(page.getByRole("main")).toBeVisible();
+    await expect(tour).toBeHidden();
+  });
+  test("dark mode can be switched on and persists", async ({ page }) => {
+    await login(page, "student");
+    await expect(page.getByRole("button", { name: /Account menu/ })).toBeVisible();
+    await page.getByRole("button", { name: "Switch to dark mode" }).click();
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await page.reload();
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await expect(page.getByRole("button", { name: "Switch to light mode" })).toBeVisible();
+  });
   test("the app can be installed: manifest and service worker are served", async ({ request }) => {
     const m = await request.get("/manifest.webmanifest");
     expect(m.ok()).toBeTruthy();
@@ -84,13 +111,15 @@ test.describe("login", () => {
   });
 });
 
+for (const theme of ["light", "dark"] as const)
 for (const role of Object.keys(ACCOUNTS) as R[]) {
-  test.describe(`${role} pages`, () => {
+  test.describe(`${role} pages (${theme})`, () => {
     test(`every page renders, passes axe and does not overflow`, async ({ page }) => {
       test.setTimeout(120_000);
       const errors: string[] = [];
       page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
       page.on("pageerror", (e) => errors.push(e.message));
+      await page.context().addInitScript((th) => localStorage.setItem("gunivan-theme", th), theme);
       await login(page, role);
       for (const item of NAV[role]) {
         const href = item.slug ? `/${role}/${item.slug}` : `/${role}`;

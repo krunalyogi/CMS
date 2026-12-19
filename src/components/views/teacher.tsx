@@ -1,9 +1,10 @@
 "use client";
 
-import { BookOpenCheck, Camera, CheckCircle2, ClipboardList, DoorOpen, Flag, Play, Plane, QrCode, Users } from "lucide-react";
+import { ArrowRight, BookOpenCheck, Camera, CheckCircle2, ClipboardList, DoorOpen, Flag, Play, Plane, QrCode, Users } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Badge, Card, CardHeader, PageHeader, StatCard, cx } from "@/components/ui/card";
+import { Badge, Card, CardHeader, Hero, PageHeader, StatCard, cx } from "@/components/ui/card";
+import { MiniCalendar } from "@/components/ui/calendar";
 import { Bar } from "@/components/ui/charts";
 import { Btn, Callout, DataTable, Empty, Field, Input, Modal, Segmented, Select, Td, Textarea, done, toast } from "@/components/ui/kit";
 import { getState } from "@/lib/domain/core";
@@ -262,30 +263,42 @@ export function TeacherDashboard() {
   const proxies = d.sessions.filter((s) => s.type === "PROXY" && s.actualTeacherId === me.id && s.scheduledTeacherId !== me.id && s.date >= DEMO_TODAY);
   const sections = new Set(d.slots.filter((s) => s.teacherId === me.id).map((s) => s.sectionId));
   const live = today.find((s) => s.status === "ACTIVE");
+  const marked = new Set(d.sessions.filter((s) => (s.actualTeacherId === me.id || s.scheduledTeacherId === me.id) && s.status !== "CANCELLED").map((s) => s.date));
+  const classesToday = today.filter((s) => s.status !== "CANCELLED").length;
   return (
     <>
-      <PageHeader title={`Good morning, ${me.name.replace(/^Dr\.?\s+|^Prof\.?\s+/, "").split(" ")[0]}`} subtitle={`${byId(d.departments, me.deptId)?.name ?? ""} · ${fmtShort(DEMO_TODAY)}`} />
       {live ? <Callout tone="good" title={`${subjectOf(d, live)?.name} is open`}>Attendance is being taken. <Link href="/teacher/classes" className="font-semibold underline">Open the register</Link></Callout> : null}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={DoorOpen} label="Classes today" value={today.filter((s) => s.status !== "CANCELLED").length} note={`${sections.size} sections taught`} tone="blue" />
-        <StatCard icon={Flag} label="Disputes to review" value={toReview.length} note={toReview.length ? "Waiting for you" : "All clear"} tone={toReview.length ? "amber" : "green"} />
-        <StatCard icon={ClipboardList} label="Assignments to verify" value={toVerify} note="Viewed, not verified" tone={toVerify ? "amber" : "green"} />
-        <StatCard icon={BookOpenCheck} label="Marks unpublished" value={unpublished.length} note={unpublished[0]?.title ?? "Nothing pending"} tone={unpublished.length ? "violet" : "green"} />
-      </div>
-      <div className="grid gap-6 xl:grid-cols-3">
-        <Card className="xl:col-span-2">
-          <CardHeader title="Today's classes" href="/teacher/classes" action="Manage" />
-          {today.length === 0 ? <Empty icon={DoorOpen} title="No classes today" /> : <ul className="divide-y divide-line">{today.map((s) => <SessionRow key={s.id} d={d} s={s} who="section" />)}</ul>}
-        </Card>
-        <Card>
-          <CardHeader title="Needs your attention" />
-          <ul className="space-y-3">
-            <li className="flex justify-between gap-2"><Link href="/teacher/disputes" className="font-medium text-primary hover:underline">Attendance disputes</Link><Badge tone={toReview.length ? "amber" : "green"}>{toReview.length}</Badge></li>
-            <li className="flex justify-between gap-2"><Link href="/teacher/marks" className="font-medium text-primary hover:underline">Unpublished marks</Link><Badge tone={unpublished.length ? "violet" : "green"}>{unpublished.length}</Badge></li>
-            <li className="flex justify-between gap-2"><Link href="/teacher/leave" className="font-medium text-primary hover:underline">Proxy classes assigned to you</Link><Badge tone={proxies.length ? "violet" : "gray"}>{proxies.length}</Badge></li>
-            {coordinatedSections(d, me.id).length ? <li className="flex justify-between gap-2"><Link href="/teacher/coordinator" className="font-medium text-primary hover:underline">Student leave to approve</Link><Badge tone="amber">{d.leaves.filter((l) => l.routedTo === me.id && l.status === "PENDING").length}</Badge></li> : null}
-          </ul>
-        </Card>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="min-w-0 space-y-6">
+          <Hero eyebrow={`${byId(d.departments, me.deptId)?.name ?? ""} · ${fmtShort(DEMO_TODAY)}`} title={`Good morning, ${me.name.replace(/^Dr\.?\s+|^Prof\.?\s+/, "").split(" ")[0]}!`}>
+            <p>{classesToday === 0 ? "No classes today." : `${classesToday} ${classesToday === 1 ? "class" : "classes"} today.`} {toReview.length ? `${toReview.length} ${toReview.length === 1 ? "dispute needs" : "disputes need"} your decision.` : "No disputes waiting."}</p>
+            <Link href="/teacher/classes" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-[14px] font-semibold text-white transition-[background-color,transform] hover:bg-primary-strong active:scale-[0.97]">Go to my classes <ArrowRight aria-hidden className="size-4" /></Link>
+          </Hero>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard i={1} icon={DoorOpen} label="Classes today" value={classesToday} note={`${sections.size} sections taught`} tone="blue" href="/teacher/classes" />
+            <StatCard i={2} icon={Flag} label="Disputes to review" value={toReview.length} note={toReview.length ? "Waiting for you" : "All clear"} tone={toReview.length ? "amber" : "green"} href="/teacher/disputes" />
+            <StatCard i={3} icon={ClipboardList} label="Assignments to verify" value={toVerify} note="Viewed, not verified" tone={toVerify ? "amber" : "green"} href="/teacher/assignments" />
+            <StatCard i={4} icon={BookOpenCheck} label="Marks unpublished" value={unpublished.length} note={unpublished[0]?.title ?? "Nothing pending"} tone={unpublished.length ? "violet" : "green"} href="/teacher/marks" />
+          </div>
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+            <Card i={2}>
+              <CardHeader title="Today's classes" href="/teacher/classes" action="Manage" />
+              {today.length === 0 ? <Empty icon={DoorOpen} title="No classes today" /> : <ul className="divide-y divide-line">{today.map((s) => <SessionRow key={s.id} d={d} s={s} who="section" />)}</ul>}
+            </Card>
+            <Card i={3}>
+              <CardHeader title="Needs your attention" />
+              <ul className="space-y-3">
+                <li className="flex justify-between gap-2"><Link href="/teacher/disputes" className="font-medium text-link hover:underline">Attendance disputes</Link><Badge tone={toReview.length ? "amber" : "green"}>{toReview.length}</Badge></li>
+                <li className="flex justify-between gap-2"><Link href="/teacher/marks" className="font-medium text-link hover:underline">Unpublished marks</Link><Badge tone={unpublished.length ? "violet" : "green"}>{unpublished.length}</Badge></li>
+                <li className="flex justify-between gap-2"><Link href="/teacher/leave" className="font-medium text-link hover:underline">Proxy classes assigned to you</Link><Badge tone={proxies.length ? "violet" : "gray"}>{proxies.length}</Badge></li>
+                {coordinatedSections(d, me.id).length ? <li className="flex justify-between gap-2"><Link href="/teacher/coordinator" className="font-medium text-link hover:underline">Student leave to approve</Link><Badge tone="amber">{d.leaves.filter((l) => l.routedTo === me.id && l.status === "PENDING").length}</Badge></li> : null}
+              </ul>
+            </Card>
+          </div>
+        </div>
+        <aside aria-label="Calendar" className="min-w-0 space-y-6">
+          <Card i={1}><MiniCalendar today={DEMO_TODAY} marked={marked} /></Card>
+        </aside>
       </div>
     </>
   );
@@ -424,7 +437,7 @@ export function TeacherAssignments() {
             <ul className="divide-y divide-line rounded-xl border border-line">
               {Object.entries(a.completions).map(([sid, c]) => (
                 <li key={sid} className="flex items-center gap-3 px-3 py-2.5">
-                  <input id={`v-${sid}`} type="checkbox" disabled={c.state === "VERIFIED"} checked={c.state === "VERIFIED" || picked.includes(sid)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, sid] : p.filter((x) => x !== sid)))} className="size-5 accent-[#1f55e0]" />
+                  <input id={`v-${sid}`} type="checkbox" disabled={c.state === "VERIFIED"} checked={c.state === "VERIFIED" || picked.includes(sid)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, sid] : p.filter((x) => x !== sid)))} className="size-5 accent-primary" />
                   <label htmlFor={`v-${sid}`} className="min-w-0 flex-1"><span className="block truncate font-medium">{nameOf(d, sid)}</span><span className="text-xs text-muted">{byId(d.users, sid)?.roll}</span></label>
                   <Badge tone={c.state === "VERIFIED" ? "green" : c.state === "VIEWED" ? "blue" : "gray"}>{c.state === "VERIFIED" ? "Verified" : c.state === "VIEWED" ? "Viewed" : "Not viewed"}</Badge>
                 </li>
@@ -432,7 +445,7 @@ export function TeacherAssignments() {
             </ul>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex gap-2"><Btn size="sm" variant="secondary" onClick={() => setPicked(need)} disabled={!need.length}>Select all pending</Btn></div>
-              {picked.length > 1 ? <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} className="size-4 accent-[#1f55e0]" />I have checked all {picked.length} submissions</label> : null}
+              {picked.length > 1 ? <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} className="size-4 accent-primary" />I have checked all {picked.length} submissions</label> : null}
               <Btn disabled={!picked.length} onClick={() => { if (done(assignments.verify(a.id, picked, sure))) { setPicked([]); setSure(false); } }}>Verify {picked.length || ""} selected</Btn>
             </div>
           </div>

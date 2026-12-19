@@ -1,12 +1,13 @@
 "use client";
 
-import { ArrowRight, Eye, EyeOff, GraduationCap, ShieldCheck } from "lucide-react";
+import { ArrowRight, BookOpenCheck, Building2, Eye, EyeOff, GraduationCap, ShieldCheck, UserCheck, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { site } from "@/config";
 import { Btn, Callout, Field, Input } from "@/components/ui/kit";
-import { cx } from "@/components/ui/card";
+import { IconTile, cx, type Tone } from "@/components/ui/card";
+import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { ensureLoaded } from "@/lib/domain/core";
 import { auth } from "@/lib/domain/actions-attendance";
 import { DEMO_PASSWORD } from "@/lib/domain/seed";
@@ -21,6 +22,7 @@ const DEMO = [
 ] as const;
 
 const noop = () => () => {};
+const ROLE_ICON = { student: [BookOpenCheck, "blue"], teacher: [UserCheck, "green"], hod: [Building2, "violet"], admin: [UsersRound, "amber"] } as const;
 const BLURB: Record<Role, string> = {
   student: "Attendance, timetable, marks, assignments and leave.",
   teacher: "Take attendance, review disputes, marks and assignments.",
@@ -30,9 +32,10 @@ const BLURB: Record<Role, string> = {
 
 function Brand() {
   return (
-    <section className="hidden flex-col justify-between bg-[#0f1f4d] p-12 text-white lg:flex">
+    <section className="relative m-4 hidden flex-col justify-between overflow-hidden rounded-[28px] bg-sidebar p-12 text-white lg:flex">
+      <svg aria-hidden className="pointer-events-none absolute -bottom-24 -right-24 size-[28rem] text-white/[0.05]" viewBox="0 0 200 200" fill="none" stroke="currentColor" strokeWidth="10"><circle cx="100" cy="100" r="30" /><circle cx="100" cy="100" r="60" /><circle cx="100" cy="100" r="92" /></svg>
       <div className="flex items-center gap-3">
-        <span className="grid size-11 place-items-center rounded-xl bg-primary"><GraduationCap aria-hidden className="size-6" /></span>
+        <span className="grid size-11 place-items-center rounded-2xl bg-primary"><GraduationCap aria-hidden className="size-6" /></span>
         <span className="text-xl font-semibold">{site.product}</span>
       </div>
       <div>
@@ -40,7 +43,7 @@ function Brand() {
         <p className="mt-4 max-w-md text-lg text-white/75">{site.tagline}</p>
         <ul className="mt-8 space-y-3 text-white/85">
           {["Device-bound QR check-in, confirmed by the teacher", "Disputes decided by the teacher and class coordinator", "Timetable, leave and proxy classes without clashes", "A fair, transparent Playground leaderboard"].map((t) => (
-            <li key={t} className="flex items-start gap-3"><ShieldCheck aria-hidden className="mt-1 size-4 shrink-0 text-[#7fa6ff]" />{t}</li>
+            <li key={t} className="flex items-start gap-3"><ShieldCheck aria-hidden className="mt-1 size-4 shrink-0 text-[#9fb4ff]" />{t}</li>
           ))}
         </ul>
       </div>
@@ -52,12 +55,13 @@ function Brand() {
 /** Landing page: pick which kind of account you are signing in as. */
 export function RoleChooser() {
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
+    <div className="grid min-h-dvh bg-canvas lg:grid-cols-[1.05fr_1fr]">
       <Brand />
-      <main id="main" className="flex items-center justify-center px-4 py-10 sm:px-8">
-        <div className="w-full max-w-md space-y-6">
+      <main id="main" className="relative flex items-center justify-center px-4 py-10 sm:px-8">
+        <ThemeToggle className="absolute right-4 top-4 bg-surface shadow-card" />
+        <div className="rise w-full max-w-md space-y-6 rounded-[28px] border border-line/70 bg-surface p-6 shadow-card sm:p-8">
           <div className="lg:hidden">
-            <span className="mb-3 grid size-11 place-items-center rounded-xl bg-[#0f1f4d] text-white"><GraduationCap aria-hidden className="size-6" /></span>
+            <span className="mb-3 grid size-11 place-items-center rounded-xl bg-sidebar text-white"><GraduationCap aria-hidden className="size-6" /></span>
           </div>
           <header>
             <h1 className="text-2xl font-semibold lg:hidden">{site.product}</h1>
@@ -67,8 +71,9 @@ export function RoleChooser() {
           <ul className="space-y-3">
             {DEMO.map((a) => (
               <li key={a.role}>
-                <Link href={`/login/${a.role}`} className="flex min-h-16 items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3 transition-colors hover:bg-canvas">
-                  <span className="min-w-0">
+                <Link href={`/login/${a.role}`} className="lift flex min-h-16 items-center gap-3 rounded-2xl border border-line/70 bg-surface px-4 py-3">
+                  <IconTile icon={ROLE_ICON[a.role][0]} tone={ROLE_ICON[a.role][1] as Tone} />
+                  <span className="min-w-0 flex-1">
                     <span className="block font-semibold">{a.label} sign in</span>
                     <span className="block text-[13px] text-muted">{BLURB[a.role]}</span>
                   </span>
@@ -114,17 +119,18 @@ export function LoginView({ role }: { role: Role }) {
   }
 
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
+    <div className="grid min-h-dvh bg-canvas lg:grid-cols-[1.05fr_1fr]">
       <Brand />
 
-      <main id="main" className="flex items-center justify-center px-4 py-10 sm:px-8">
-        <div className="w-full max-w-md space-y-6">
+      <main id="main" className="relative flex items-center justify-center px-4 py-10 sm:px-8">
+        <ThemeToggle className="absolute right-4 top-4 bg-surface shadow-card" />
+        <div className="rise w-full max-w-md space-y-6 rounded-[28px] border border-line/70 bg-surface p-6 shadow-card sm:p-8">
           <div className="lg:hidden">
-            <span className="mb-3 grid size-11 place-items-center rounded-xl bg-[#0f1f4d] text-white"><GraduationCap aria-hidden className="size-6" /></span>
+            <span className="mb-3 grid size-11 place-items-center rounded-xl bg-sidebar text-white"><GraduationCap aria-hidden className="size-6" /></span>
           </div>
           <header>
             <h1 className="text-2xl font-semibold">{demo.label} sign in</h1>
-            <p className="mt-1 text-muted">Use your college email and password. <Link href="/" className="font-medium text-primary underline">Not a {demo.label.toLowerCase()}?</Link></p>
+            <p className="mt-1 text-muted">Use your college email and password. <Link href="/" className="font-medium text-link underline">Not a {demo.label.toLowerCase()}?</Link></p>
           </header>
 
           <form onSubmit={submit} className="space-y-4" noValidate>

@@ -74,7 +74,7 @@ export function WeekTimetable({ d, pick, who }: { d: DemoState; pick: (s: ClassS
             const isToday = day === DEMO_TODAY;
             return (
               <section key={day} aria-label={fmtShort(day)} className={cx("min-w-0 rounded-2xl border bg-surface p-3 shadow-card", isToday ? "border-primary" : "border-line")}>
-                <h3 className={cx("mb-2 text-[13px] font-semibold", isToday && "text-primary")}>{fmtShort(day)}{isToday ? " · Today" : ""}</h3>
+                <h3 className={cx("mb-2 text-[13px] font-semibold", isToday && "text-link")}>{fmtShort(day)}{isToday ? " · Today" : ""}</h3>
                 {todays.length === 0 ? <p className="py-3 text-xs text-muted">No classes</p> : (
                   <ul className="space-y-2">
                     {todays.map((s) => (

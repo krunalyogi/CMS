@@ -1,8 +1,9 @@
 "use client";
 
-import { Building2, Download, GraduationCap, Plus, ScrollText, ShieldCheck, Upload, UsersRound } from "lucide-react";
+import { ArrowRight, Building2, Download, GraduationCap, Plus, ScrollText, ShieldCheck, Upload, UsersRound } from "lucide-react";
 import { useState } from "react";
-import { Badge, Card, CardHeader, PageHeader, StatCard } from "@/components/ui/card";
+import Link from "next/link";
+import { Badge, Card, CardHeader, Hero, PageHeader, StatCard } from "@/components/ui/card";
 import { Btn, Callout, DataTable, Empty, Field, Input, Modal, Select, Td, done } from "@/components/ui/kit";
 import { correctionApprover, devices, disputes } from "@/lib/domain/actions-attendance";
 import { admin } from "@/lib/domain/actions-academic";
@@ -21,12 +22,15 @@ export function AdminDashboard() {
   const corrections = d.corrections.filter((c) => c.status === "PENDING" && correctionApprover(d, byId(d.sessions, c.sessionId)!.sectionId, c.requestedBy).role === "admin");
   return (
     <>
-      <PageHeader title="Institution overview" subtitle={`${d.settings.institution} · ${d.years.find((y) => y.current)?.label} academic year`} />
+      <Hero eyebrow={`${d.years.find((y) => y.current)?.label} academic year`} title={d.settings.institution}>
+        <p>{count("student")} students and {count("teacher") + count("hod")} staff across {d.departments.filter((x) => x.active).length} departments. {corrections.length ? `${corrections.length} attendance ${corrections.length === 1 ? "correction needs" : "corrections need"} you.` : "Nothing is waiting on you."}</p>
+        <Link href="/admin/people" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-[14px] font-semibold text-white transition-[background-color,transform] hover:bg-primary-strong active:scale-[0.97]">Manage people <ArrowRight aria-hidden className="size-4" /></Link>
+      </Hero>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={GraduationCap} label="Students" value={count("student")} note={`${d.users.filter((u) => u.role === "student" && u.status !== "ACTIVE").length} not active`} tone="blue" />
-        <StatCard icon={UsersRound} label="Teachers & HODs" value={count("teacher") + count("hod")} tone="violet" />
-        <StatCard icon={Building2} label="Departments" value={d.departments.filter((x) => x.active).length} note={`${d.sections.filter((s) => s.active).length} sections`} tone="green" />
-        <StatCard icon={ScrollText} label="Audit entries" value={d.audit.length} note="Every change is recorded" tone="amber" />
+        <StatCard i={1} href="/admin/people" icon={GraduationCap} label="Students" value={count("student")} note={`${d.users.filter((u) => u.role === "student" && u.status !== "ACTIVE").length} not active`} tone="blue" />
+        <StatCard i={2} href="/admin/people" icon={UsersRound} label="Teachers & HODs" value={count("teacher") + count("hod")} tone="violet" />
+        <StatCard i={3} href="/admin/structure" icon={Building2} label="Departments" value={d.departments.filter((x) => x.active).length} note={`${d.sections.filter((s) => s.active).length} sections`} tone="green" />
+        <StatCard i={4} href="/admin/audit" icon={ScrollText} label="Audit entries" value={d.audit.length} note="Every change is recorded" tone="amber" />
       </div>
       {full.length ? <Callout tone="warn" title="Sections at capacity">{full.map((s) => sectionLabel(d, s.id)).join(", ")}</Callout> : null}
       {noCc.length ? <Callout tone="info" title="Sections without a class coordinator">{noCc.map((s) => sectionLabel(d, s.id)).join(", ")}. Student leave falls back to the HOD.</Callout> : null}

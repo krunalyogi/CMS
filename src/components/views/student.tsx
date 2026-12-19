@@ -1,19 +1,20 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- the QR code is a data: URL, so next/image cannot optimise it */
 
-import { ArrowDown, ArrowUp, BookOpenCheck, CalendarCheck, CheckCircle2, ClipboardCheck, ClipboardList, Copy, EyeOff, Flag, Minus, QrCode, ShieldCheck, Trophy } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, BookOpenCheck, CalendarCheck, CheckCircle2, ClipboardCheck, ClipboardList, Copy, EyeOff, Flag, Minus, QrCode, ShieldCheck, Trophy } from "lucide-react";
 import Link from "next/link";
 import QRCode from "qrcode";
 import { useEffect, useMemo, useState } from "react";
-import { Badge, Card, CardHeader, PageHeader, StatCard, cx, gradeTone } from "@/components/ui/card";
-import { Bar, Donut } from "@/components/ui/charts";
+import { Badge, Card, CardHeader, Hero, IconTile, PageHeader, StatCard, TONES, cx, gradeTone, type Tone } from "@/components/ui/card";
+import { MiniCalendar } from "@/components/ui/calendar";
+import { Bar, Donut, Ring } from "@/components/ui/charts";
 import { Btn, Callout, Empty, Field, Modal, Segmented, Select, Textarea, done, toast } from "@/components/ui/kit";
 import { disputes, activeSessionFor, qr } from "@/lib/domain/actions-attendance";
 import { admin, assignments } from "@/lib/domain/actions-academic";
 import { hasDeviceKey, signWithDeviceKey } from "@/lib/domain/device-key";
 import { DEMO_TODAY, daysBetween, fmtDate, fmtDateTime, fmtShort } from "@/lib/domain/dates";
 import { academicPct, assignmentPct, byId, currentSectionOf, effectiveStatus, enrolledOn, gradeFor, leaderboard, nameOf, recordFor, sectionLabel, tally } from "@/lib/domain/rules";
-import { ATT_LABEL, ATT_TONE, SessionRow, WeekTimetable, pctTone, roomOf, subjectOf } from "./parts";
+import { ATT_LABEL, ATT_TONE, WeekTimetable, pctTone, roomOf, subjectOf } from "./parts";
 import { AnnouncementsView, DevicesCard, LeaveView, NotificationsView, ProfileView, titleCase, useCtx } from "./shared";
 import { audienceMatches } from "@/lib/domain/rules";
 
@@ -26,73 +27,167 @@ function useMySubjects() {
 }
 
 /* ───────────── dashboard ───────────── */
+const SUBJECT_TONES = ["blue", "violet", "green", "amber", "red"] as const;
+
 export function StudentDashboard() {
   const { d, me, sec, subjects } = useMySubjects();
   const overall = tally(d, me.id);
-  const today = d.sessions.filter((s) => s.date === DEMO_TODAY && enrolledOn(d, me.id, s.sectionId, s.date)).sort((a, b) => a.start.localeCompare(b.start));
+  const mine = d.sessions.filter((s) => enrolledOn(d, me.id, s.sectionId, s.date));
+  const today = mine.filter((s) => s.date === DEMO_TODAY).sort((a, b) => a.start.localeCompare(b.start));
+  const upcoming = mine.filter((s) => s.status !== "CANCELLED" && (s.date > DEMO_TODAY || (s.date === DEMO_TODAY && s.end >= d.now.slice(11, 16)))).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).slice(0, 4);
+  const marked = new Set(mine.filter((s) => s.status !== "CANCELLED").map((s) => s.date));
   const live = activeSessionFor(d, me.id);
   const pending = d.assignments.filter((a) => a.completions[me.id] && a.completions[me.id]!.state !== "VERIFIED").sort((a, b) => a.due.localeCompare(b.due));
   const rank = leaderboard(d, me.id).find((r) => r.studentId === me.id);
   const news = d.announcements.filter((a) => audienceMatches(d, a, me)).slice(0, 3);
+  const activity = d.notifications.filter((n) => n.userId === me.id).slice(0, 5);
   const openDisputes = d.disputes.filter((x) => x.studentId === me.id && x.status === "OPEN").length;
   const low = subjects.map((s) => ({ s, t: tally(d, me.id, { subjectId: s.id }) })).filter((x) => x.t.pct !== null && x.t.pct < 75);
+  const classesToday = today.filter((s) => s.status !== "CANCELLED").length;
+  const teacherOf = (subjectId: string) => nameOf(d, mine.filter((s) => s.subjectId === subjectId).at(-1)?.scheduledTeacherId ?? "");
+  const tone = overall.pct === null ? "blue" : pctTone(overall.pct) === "green" ? "green" : pctTone(overall.pct) === "amber" ? "amber" : "red";
   return (
     <>
-      <PageHeader title={`Hello, ${me.name.split(" ")[0]}`} subtitle={`${sec ? sectionLabel(d, sec.id) : "Not enrolled"} · ${fmtShort(DEMO_TODAY)}`} />
       {live ? (
         <Callout tone="good" title={`${subjectOf(d, live)?.name} is open for attendance`}>
           Show your QR code to {nameOf(d, live.actualTeacherId)}. <Link href="/student/qr" className="font-semibold underline">Open QR check-in</Link>
         </Callout>
       ) : null}
       {low.length ? <Callout tone="warn" title="Attendance is below 75%">{low.map((x) => `${x.s.name} (${x.t.pct}%)`).join(", ")}</Callout> : null}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={ClipboardCheck} label="Attendance" value={overall.pct === null ? "—" : `${overall.pct}%`} note={`${overall.present} of ${overall.total} classes`} tone={overall.pct === null ? "blue" : pctTone(overall.pct) === "green" ? "green" : pctTone(overall.pct) === "amber" ? "amber" : "red"} />
-        <StatCard icon={CalendarCheck} label="Classes today" value={today.filter((s) => s.status !== "CANCELLED").length} note={today.some((s) => s.status === "CANCELLED") ? "1 cancelled" : "On schedule"} tone="violet" />
-        <StatCard icon={ClipboardList} label="Assignments pending" value={pending.length} note={pending[0] ? `Next due ${fmtShort(pending[0].due)}` : "All verified"} tone={pending.length ? "amber" : "green"} />
-        <StatCard icon={Trophy} label="Playground rank" value={rank?.rank ? `#${rank.rank}` : "—"} note={rank?.rank ? `Score ${rank.score}` : rank?.notRankedReason ?? "Not ranked yet"} tone="blue" />
-      </div>
-      <div className="grid gap-6 xl:grid-cols-3">
-        <Card className="xl:col-span-2">
-          <CardHeader title="Today's classes" href="/student/timetable" action="Full timetable" />
-          {today.length === 0 ? <Empty icon={CalendarCheck} title="No classes today">Enjoy the day.</Empty> : <ul className="divide-y divide-line">{today.map((s) => <SessionRow key={s.id} d={d} s={s} />)}</ul>}
-        </Card>
-        <Card>
-          <CardHeader title="Attendance by subject" href="/student/attendance" action="Details" />
-          <ul className="space-y-3">
-            {subjects.map((s) => {
-              const t = tally(d, me.id, { subjectId: s.id });
-              return (
-                <li key={s.id}>
-                  <div className="mb-1 flex justify-between gap-2"><span className="truncate">{s.name}</span><span className="font-semibold tabular-nums">{t.pct === null ? "—" : `${t.pct}%`}</span></div>
-                  <Bar value={t.pct ?? 0} tone={pctTone(t.pct)} label={`${s.name} attendance`} />
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
-        <Card>
-          <CardHeader title="Upcoming assignments" href="/student/assignments" />
-          {pending.length === 0 ? <Empty icon={CheckCircle2} title="Nothing pending" /> : (
-            <ul className="divide-y divide-line">
-              {pending.slice(0, 4).map((a) => (
-                <li key={a.id} className="flex items-center justify-between gap-3 py-2.5">
-                  <div className="min-w-0"><p className="truncate font-medium">{a.title}</p><p className="text-xs text-muted">{byId(d.subjects, a.subjectId)?.name}</p></div>
-                  <Badge tone={a.due < DEMO_TODAY ? "red" : daysBetween(DEMO_TODAY, a.due) <= 2 ? "amber" : "gray"}>{a.due < DEMO_TODAY ? "Overdue" : `Due ${fmtShort(a.due)}`}</Badge>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="min-w-0 space-y-6">
+          <div className="grid gap-4 2xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+            <Hero eyebrow={`${sec ? sectionLabel(d, sec.id) : "Not enrolled"} · ${fmtShort(DEMO_TODAY)}`} title={`Good morning, ${me.name.split(" ")[0]}!`} visual={<Ring value={overall.pct} label="Overall attendance" tone={tone} sub="attendance" size={132} />}>
+              <p>{classesToday === 0 ? "No classes today." : `${classesToday} ${classesToday === 1 ? "class" : "classes"} today.`} {pending.length ? `${pending.length} ${pending.length === 1 ? "assignment is" : "assignments are"} waiting.` : "Nothing pending."}</p>
+              <Link href="/student/qr" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-[14px] font-semibold text-white transition-[background-color,transform] hover:bg-primary-strong active:scale-[0.97]">Open QR check-in <ArrowRight aria-hidden className="size-4" /></Link>
+            </Hero>
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 2xl:grid-cols-2">
+              <StatCard i={1} icon={CalendarCheck} label="Classes today" value={classesToday} note={today.some((s) => s.status === "CANCELLED") ? "1 cancelled" : "On schedule"} tone="violet" href="/student/timetable" />
+              <StatCard i={2} icon={ClipboardList} label="Assignments" value={pending.length} note={pending[0] ? `Next due ${fmtShort(pending[0].due)}` : "All verified"} tone={pending.length ? "amber" : "green"} href="/student/assignments" />
+              <StatCard i={3} icon={ClipboardCheck} label="Present" value={overall.present} note={`of ${overall.total} classes`} tone="green" href="/student/attendance" />
+              <StatCard i={4} icon={Trophy} label="Playground" value={rank?.rank ? `#${rank.rank}` : "—"} note={rank?.rank ? `Score ${rank.score}` : rank?.notRankedReason ?? "Not ranked yet"} tone="blue" href="/student/playground" />
+            </div>
+          </div>
+
+          <Card i={2}>
+            <CardHeader title="My subjects" href="/student/attendance" action="Attendance details" />
+            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {subjects.map((s, k) => {
+                const t = tally(d, me.id, { subjectId: s.id });
+                const tn = SUBJECT_TONES[k % SUBJECT_TONES.length];
+                return (
+                  <li key={s.id} className="lift overflow-hidden rounded-2xl border border-line/70 bg-surface">
+                    <div className={cx("flex h-20 items-center justify-between px-4", TONES[tn])}>
+                      <BookOpenCheck aria-hidden className="size-8" />
+                      <span className="text-xs font-semibold">{t.total} classes</span>
+                    </div>
+                    <div className="p-4">
+                      <p className="truncate font-semibold">{s.name}</p>
+                      <p className="truncate text-xs text-muted">{teacherOf(s.id)}</p>
+                      <div className="mt-3 flex items-center gap-3">
+                        <div className="flex-1"><Bar i={k} value={t.pct ?? 0} tone={pctTone(t.pct)} label={`${s.name} attendance`} /></div>
+                        <span className="text-[13px] font-semibold tabular-nums">{t.pct === null ? "—" : `${t.pct}%`}</span>
+                      </div>
+                      <p className="mt-1 text-xs text-muted">{t.present}/{t.total} attended</p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Card i={3}>
+              <CardHeader title="Attendance overview" />
+              {overall.pct === null ? <Empty icon={ClipboardCheck} title="No classes counted yet" /> : (
+                <div className="flex flex-wrap items-center gap-6">
+                  <Donut size={150} centre={`${overall.pct}%`} sub="attendance" segments={[{ label: "Present", value: overall.pct, color: "var(--c-good)" }, { label: "Absent", value: 100 - overall.pct || 0.01, color: "var(--c-bad)" }]} />
+                  <ul className="space-y-2 text-[13px]">
+                    <li className="flex items-center gap-2"><span aria-hidden className="size-2.5 rounded-full bg-good" />Present <b className="ml-auto pl-6 tabular-nums">{overall.present}</b></li>
+                    <li className="flex items-center gap-2"><span aria-hidden className="size-2.5 rounded-full bg-bad" />Absent <b className="ml-auto pl-6 tabular-nums">{overall.absent}</b></li>
+                    <li className="flex items-center gap-2"><span aria-hidden className="size-2.5 rounded-full bg-line" />Excused <b className="ml-auto pl-6 tabular-nums">{overall.excused}</b></li>
+                  </ul>
+                </div>
+              )}
+            </Card>
+            <Card i={4}>
+              <CardHeader title="Recent activity" href="/student/notifications" />
+              {activity.length === 0 ? <Empty icon={Flag} title="Nothing yet" /> : (
+                <ul className="space-y-3">
+                  {activity.map((n) => (
+                    <li key={n.id} className="flex items-start gap-3">
+                      <IconTile size="sm" icon={n.read ? CheckCircle2 : Flag} tone={n.read ? "green" : "blue"} />
+                      <div className="min-w-0 flex-1">
+                        <Link href={n.href ?? "/student/notifications"} className="block truncate font-medium hover:underline">{n.title}</Link>
+                        <p className="truncate text-xs text-muted">{n.body}</p>
+                      </div>
+                      <span className="shrink-0 text-xs text-muted">{fmtShort(n.createdAt.slice(0, 10))}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Card i={5}>
+              <CardHeader title="Upcoming assignments" href="/student/assignments" />
+              {pending.length === 0 ? <Empty icon={CheckCircle2} title="Nothing pending" /> : (
+                <ul className="divide-y divide-line">
+                  {pending.slice(0, 4).map((a) => (
+                    <li key={a.id} className="flex items-center justify-between gap-3 py-2.5">
+                      <div className="min-w-0"><p className="truncate font-medium">{a.title}</p><p className="text-xs text-muted">{byId(d.subjects, a.subjectId)?.name}</p></div>
+                      <Badge tone={a.due < DEMO_TODAY ? "red" : daysBetween(DEMO_TODAY, a.due) <= 2 ? "amber" : "gray"}>{a.due < DEMO_TODAY ? "Overdue" : `Due ${fmtShort(a.due)}`}</Badge>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+            <Card i={6}>
+              <CardHeader title="Latest announcements" href="/student/announcements" />
+              {news.length === 0 ? <Empty icon={Flag} title="No announcements" /> : (
+                <ul className="divide-y divide-line">
+                  {news.map((a) => <li key={a.id} className="py-2.5"><p className="font-semibold">{a.title}</p><p className="line-clamp-2 text-muted">{a.body}</p><p className="mt-0.5 text-xs text-muted">{nameOf(d, a.authorId)} · {fmtDateTime(a.createdAt)}</p></li>)}
+                </ul>
+              )}
+            </Card>
+          </div>
+          {openDisputes ? <Callout tone="info">You have {openDisputes} open attendance {openDisputes === 1 ? "dispute" : "disputes"}. <Link href="/student/disputes" className="font-semibold underline">Track them</Link></Callout> : null}
+        </div>
+
+        <aside aria-label="Calendar and upcoming classes" className="min-w-0 space-y-6">
+          <Card i={1}><MiniCalendar today={DEMO_TODAY} marked={marked} /></Card>
+          <Card i={2}>
+            <CardHeader title="Upcoming classes" href="/student/timetable" action="Timetable" />
+            {upcoming.length === 0 ? <Empty icon={CalendarCheck} title="No upcoming classes" /> : (
+              <ul className="space-y-3">
+                {upcoming.map((s, k) => (
+                  <li key={s.id} className="flex items-center gap-3">
+                    <IconTile size="sm" icon={BookOpenCheck} tone={SUBJECT_TONES[k % SUBJECT_TONES.length]} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium">{subjectOf(d, s)?.name}</p>
+                      <p className="truncate text-xs text-muted">{s.date === DEMO_TODAY ? "Today" : fmtShort(s.date)}, {s.start} · {roomOf(d, s)}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+          <Card i={3}>
+            <CardHeader title="Quick links" />
+            <ul className="grid grid-cols-2 gap-3">
+              {[{ href: "/student/qr", label: "QR check-in", icon: QrCode, tone: "blue" }, { href: "/student/assignments", label: "Assignments", icon: ClipboardList, tone: "amber" }, { href: "/student/marks", label: "Marks", icon: BookOpenCheck, tone: "green" }, { href: "/student/leave", label: "Apply leave", icon: CalendarCheck, tone: "violet" }].map((q) => (
+                <li key={q.href}>
+                  <Link href={q.href} className="lift flex flex-col items-center gap-2 rounded-2xl border border-line/70 p-3 text-center text-[13px] font-medium">
+                    <IconTile size="sm" icon={q.icon} tone={q.tone as Tone} />
+                    {q.label}
+                  </Link>
                 </li>
               ))}
             </ul>
-          )}
-        </Card>
-        <Card className="xl:col-span-2">
-          <CardHeader title="Latest announcements" href="/student/announcements" />
-          {news.length === 0 ? <Empty icon={Flag} title="No announcements" /> : (
-            <ul className="divide-y divide-line">
-              {news.map((a) => <li key={a.id} className="py-2.5"><p className="font-semibold">{a.title}</p><p className="line-clamp-2 text-muted">{a.body}</p><p className="mt-0.5 text-xs text-muted">{nameOf(d, a.authorId)} · {fmtDateTime(a.createdAt)}</p></li>)}
-            </ul>
-          )}
-        </Card>
+          </Card>
+        </aside>
       </div>
-      {openDisputes ? <Callout tone="info">You have {openDisputes} open attendance {openDisputes === 1 ? "dispute" : "disputes"}. <Link href="/student/disputes" className="font-semibold underline">Track them</Link></Callout> : null}
     </>
   );
 }
@@ -146,7 +241,7 @@ export function StudentAttendance() {
       <PageHeader title="Attendance" subtitle="Excused classes are left out of the percentage." />
       <div className="grid gap-6 lg:grid-cols-[auto_1fr]">
         <Card className="grid place-items-center">
-          {overall.pct === null ? <Empty icon={ClipboardCheck} title="No classes counted yet" /> : <Donut centre={`${overall.pct}%`} sub="attendance" segments={[{ label: "Present", value: overall.pct, color: "#0e6a31" }, { label: "Absent", value: 100 - overall.pct || 0.01, color: "#c42b2b" }]} />}
+          {overall.pct === null ? <Empty icon={ClipboardCheck} title="No classes counted yet" /> : <Donut centre={`${overall.pct}%`} sub="attendance" segments={[{ label: "Present", value: overall.pct, color: "var(--c-good)" }, { label: "Absent", value: 100 - overall.pct || 0.01, color: "var(--c-bad)" }]} />}
           <p className="mt-2 text-center text-muted">{overall.present} present · {overall.absent} absent · {overall.excused} excused</p>
         </Card>
         <Card>

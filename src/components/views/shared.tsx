@@ -45,7 +45,7 @@ export function NotificationsView({ role }: { role: Role }) {
                   <p className="mt-0.5 text-xs text-muted">{fmtDateTime(n.createdAt)}</p>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center">
-                  {n.href && n.href !== `/${role}/notifications` ? <Link href={n.href} onClick={() => notifications.read(n.id)} className="inline-flex min-h-9 items-center rounded-lg px-2.5 text-[13px] font-semibold text-primary hover:bg-primary-soft">Open</Link> : null}
+                  {n.href && n.href !== `/${role}/notifications` ? <Link href={n.href} onClick={() => notifications.read(n.id)} className="inline-flex min-h-9 items-center rounded-lg px-2.5 text-[13px] font-semibold text-link hover:bg-primary-soft">Open</Link> : null}
                   {!n.read ? <Btn size="sm" variant="ghost" onClick={() => notifications.read(n.id)}>Mark read</Btn> : null}
                 </div>
               </li>
@@ -106,7 +106,7 @@ function ComposeAnnouncement({ open, onClose }: { open: boolean; onClose: () => 
           <div className="flex flex-wrap gap-2">
             {(["student", "teacher", "hod"] as Role[]).filter((r) => me.role === "admin" || r === "student" || (me.role === "hod" && r === "teacher")).map((r) => (
               <label key={r} className={cx("flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-3", roles.includes(r) ? "border-primary bg-primary-soft" : "border-line")}>
-                <input type="checkbox" checked={roles.includes(r)} onChange={() => toggle(r)} className="size-4 accent-[#1f55e0]" />
+                <input type="checkbox" checked={roles.includes(r)} onChange={() => toggle(r)} className="size-4 accent-primary" />
                 {r === "hod" ? "HODs" : `${titleCase(r)}s`}
               </label>
             ))}
