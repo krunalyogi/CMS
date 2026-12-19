@@ -106,7 +106,7 @@ function ComposeAnnouncement({ open, onClose }: { open: boolean; onClose: () => 
           <div className="flex flex-wrap gap-2">
             {(["student", "teacher", "hod"] as Role[]).filter((r) => me.role === "admin" || r === "student" || (me.role === "hod" && r === "teacher")).map((r) => (
               <label key={r} className={cx("flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-3", roles.includes(r) ? "border-primary bg-primary-soft" : "border-line")}>
-                <input type="checkbox" checked={roles.includes(r)} onChange={() => toggle(r)} className="size-4 accent-primary" />
+                <input type="checkbox" checked={roles.includes(r)} onChange={() => toggle(r)} className="size-4 accent-[#1f55e0]" />
                 {r === "hod" ? "HODs" : `${titleCase(r)}s`}
               </label>
             ))}

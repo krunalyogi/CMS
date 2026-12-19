@@ -3,7 +3,7 @@
 /* Colour tokens live in CSS variables so the whole app can switch between light and dark. */
 /* Periwinkle and white, with soft tints for status. One hue family keeps it calm. */
 :root {
-  --c-canvas: #e8e8f4;
+  --c-canvas: #f1f2fb;
   --c-sheet: #f6f6fc;
   --c-surface: #ffffff;
   --c-raised: #efeffa;

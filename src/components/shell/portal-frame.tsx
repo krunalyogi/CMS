@@ -71,10 +71,10 @@ function SearchBox({ role, items, d, me }: { role: Role; items: NavItem[]; d: De
   return (
     <div className="relative hidden w-full max-w-md sm:block" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
       <label htmlFor={id} className="sr-only">Search pages and announcements</label>
-      <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
-      <input id={id} value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onKeyDown={(e) => e.key === "Escape" && setOpen(false)} placeholder="Search pages and announcements" autoComplete="off" className="min-h-11 w-full rounded-full bg-surface pl-10 pr-3 text-[14px] shadow-card placeholder:text-muted" />
+      <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+      <input id={id} value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onKeyDown={(e) => e.key === "Escape" && setOpen(false)} placeholder="Search pages and announcements…" autoComplete="off" className="min-h-10 w-full rounded-xl border border-line bg-canvas pl-9 pr-3 text-[14px] placeholder:text-muted" />
       {open && term ? (
-        <ul className="pop absolute left-0 right-0 top-12 z-30 rounded-2xl border border-line bg-surface p-1.5 shadow-pop">
+        <ul className="absolute left-0 right-0 top-12 z-30 rounded-xl border border-line bg-surface p-1.5 shadow-card">
           {results.length === 0 ? <li className="px-3 py-2 text-muted">Nothing matches “{q}”.</li> : null}
           {results.map((r) => (
             <li key={r.hint + r.label}>
@@ -97,12 +97,12 @@ function Bells({ role, d, me }: { role: Role; d: DemoState; me: User }) {
   const unread = mine.filter((n) => !n.read).length;
   return (
     <div ref={ref} className="relative">
-      <button type="button" aria-label={`Notifications, ${unread} unread`} aria-expanded={open} onClick={() => setOpen((v) => !v)} className="relative grid size-11 place-items-center rounded-full bg-surface shadow-card transition-colors hover:bg-raised">
+      <button type="button" aria-label={`Notifications, ${unread} unread`} aria-expanded={open} onClick={() => setOpen((v) => !v)} className="relative grid size-11 place-items-center rounded-xl hover:bg-canvas">
         <Bell aria-hidden className="size-5" />
-        {unread ? <span aria-hidden className="absolute right-1.5 top-1.5 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-semibold text-on-primary">{unread}</span> : null}
+        {unread ? <span aria-hidden className="absolute right-1.5 top-1.5 grid min-w-4 place-items-center rounded-full bg-bad px-1 text-[10px] font-semibold text-white">{unread}</span> : null}
       </button>
       {open ? (
-        <div className="pop absolute right-0 top-12 z-30 w-[min(21rem,calc(100vw-2rem))] rounded-2xl border border-line bg-surface p-2 shadow-pop">
+        <div className="absolute right-0 top-12 z-30 w-[min(21rem,calc(100vw-2rem))] rounded-xl border border-line bg-surface p-2 shadow-card">
           <p className="px-3 py-2 text-[13px] font-semibold">Notifications</p>
           {mine.length === 0 ? <p className="px-3 py-4 text-muted">You are all caught up.</p> : null}
           <ul>
@@ -140,7 +140,7 @@ function DemoControls({ d }: { d: DemoState }) {
   };
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-warn/30 bg-warn-soft px-3 text-[13px] font-semibold text-warn transition-transform active:scale-[0.97]">
+      <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-warn/30 bg-warn-soft px-3 text-[13px] font-semibold text-warn">
         <FlaskConical aria-hidden className="size-4" />
         <span className="hidden sm:inline">Demo</span>
         <span className="tabular-nums">{d.now.slice(11, 16)}</span>
@@ -174,7 +174,7 @@ function UserMenu({ role, me }: { role: Role; me: User }) {
   const router = useRouter();
   return (
     <div ref={ref} className="relative">
-      <button type="button" aria-label={`Account menu for ${me.name}`} aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex min-h-11 items-center gap-2.5 rounded-full bg-surface px-2 shadow-card transition-colors hover:bg-raised">
+      <button type="button" aria-label={`Account menu for ${me.name}`} aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex min-h-11 items-center gap-2 rounded-xl px-1.5 hover:bg-canvas">
         <Avatar name={me.name} />
         <span className="hidden whitespace-nowrap text-left leading-tight md:block">
           <span className="block text-[13px] font-semibold">{me.name}</span>
@@ -183,7 +183,7 @@ function UserMenu({ role, me }: { role: Role; me: User }) {
         <ChevronDown aria-hidden className="hidden size-4 text-muted md:block" />
       </button>
       {open ? (
-        <div className="pop absolute right-0 top-12 z-30 w-56 rounded-2xl border border-line bg-surface p-1.5 shadow-pop">
+        <div className="absolute right-0 top-12 z-30 w-56 rounded-xl border border-line bg-surface p-1.5 shadow-card">
           <p className="truncate px-3 py-2 text-xs text-muted">{me.email}</p>
           <Link href={hrefOf(role, "profile")} onClick={() => setOpen(false)} className="flex min-h-10 items-center rounded-lg px-3 hover:bg-canvas">Profile & security</Link>
           <button type="button" onClick={() => { auth.logout(); router.push(`/login/${role}`); }} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-bad hover:bg-canvas">
@@ -208,7 +208,7 @@ function BottomNav({ role, items, path }: { role: Role; items: NavItem[]; path: 
           const active = isActive(path, role, n.slug);
           const Icon = n.icon;
           return (
-            <Link key={n.slug} href={hrefOf(role, n.slug)} aria-current={active ? "page" : undefined} className={cx(cell, active ? "font-semibold text-link" : "text-muted")}>
+            <Link key={n.slug} href={hrefOf(role, n.slug)} aria-current={active ? "page" : undefined} className={cx(cell, active ? "text-link" : "text-muted")}>
               <Icon aria-hidden className="size-5" />
               <span className="max-w-full truncate px-1">{n.label.replace("QR check-in", "QR").replace("Leave & proxy", "Leave")}</span>
             </Link>
@@ -226,7 +226,7 @@ function BottomNav({ role, items, path }: { role: Role; items: NavItem[]; path: 
             return (
               <li key={n.slug}>
                 <Link href={hrefOf(role, n.slug)} onClick={() => setMore(false)} aria-current={isActive(path, role, n.slug) ? "page" : undefined} className="flex min-h-12 items-center gap-2.5 rounded-xl border border-line px-3 text-[14px] font-medium hover:bg-canvas aria-[current=page]:border-primary aria-[current=page]:bg-primary-soft">
-                  <Icon aria-hidden className="size-[18px] shrink-0 text-link" />
+                  <Icon aria-hidden className="size-[18px] shrink-0 text-primary" />
                   <span className="min-w-0 truncate">{n.label}</span>
                 </Link>
               </li>
@@ -265,23 +265,21 @@ function Frame({ role, children }: { role: Role; children: ReactNode }) {
   }
   const items = navFor(role, d, me);
   return (
-    <div className="min-h-dvh bg-sheet lg:pl-[5.75rem]">
+    <div className="min-h-dvh lg:pl-[5.75rem]">
       <aside className="fixed left-0 top-1/2 z-30 hidden -translate-y-1/2 lg:block"><Sidebar role={role} items={items} path={path} d={d} /></aside>
-      <div className="mx-auto max-w-[1480px]">
-        <header className="flex items-center gap-1.5 px-3 py-4 sm:gap-3 sm:px-6 lg:px-8">
-          <span className="grid size-10 place-items-center rounded-xl bg-sidebar text-white lg:hidden"><GraduationCap aria-hidden className="size-5" /></span>
-          <span className="hidden text-[15px] font-semibold sm:inline lg:hidden">{site.product}</span>
-          <SearchBox role={role} items={items} d={d} me={me} />
-          <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-            <DemoControls d={d} />
-            <ThemeToggle />
-            <Bells role={role} d={d} me={me} />
-            <UserMenu role={role} me={me} />
-          </div>
-        </header>
-        <main id="main" className="space-y-6 px-4 pb-28 pt-2 sm:px-6 lg:px-8 lg:pb-10">{children}</main>
-        <footer className="hidden px-8 pb-6 text-center text-xs text-muted lg:block">{site.college} · {site.demoNote}</footer>
-      </div>
+      <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-surface px-3 py-2 sm:gap-3 sm:px-6">
+        <span className="grid size-9 place-items-center rounded-lg bg-sidebar text-white lg:hidden"><GraduationCap aria-hidden className="size-5" /></span>
+        <span className="text-[15px] font-semibold lg:hidden">{site.product}</span>
+        <SearchBox role={role} items={items} d={d} me={me} />
+        <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          <DemoControls d={d} />
+          <ThemeToggle />
+          <Bells role={role} d={d} me={me} />
+          <UserMenu role={role} me={me} />
+        </div>
+      </header>
+      <main id="main" className="mx-auto max-w-[1280px] space-y-6 px-4 pb-28 pt-6 sm:px-6 lg:pb-10">{children}</main>
+      <footer className="hidden px-6 pb-6 text-center text-xs text-muted lg:block">{site.college} · {site.demoNote}</footer>
       <BottomNav role={role} items={items} path={path} />
       <Tour role={role} userId={me.id} name={me.name} />
       <Toaster />

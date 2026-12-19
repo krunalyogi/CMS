@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowRight, CalendarClock, Download, Plane, Plus, Search, UsersRound } from "lucide-react";
+import { CalendarClock, Download, Plane, Plus, Search, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Badge, Card, CardHeader, Hero, PageHeader, StatCard } from "@/components/ui/card";
+import { Badge, Card, CardHeader, PageHeader, StatCard } from "@/components/ui/card";
 import { Btn, Callout, DataTable, Empty, Field, Input, Modal, Select, Td, Textarea, done } from "@/components/ui/kit";
 import { leaves, proxies, slotsApi } from "@/lib/domain/actions-academic";
 import { DEMO_TODAY, dayName, fmtDate, fmtShort } from "@/lib/domain/dates";
@@ -29,18 +29,15 @@ export function HodDashboard() {
   const today = d.sessions.filter((s) => s.date === DEMO_TODAY && byId(d.users, s.scheduledTeacherId)?.deptId === me.deptId).sort((a, b) => a.start.localeCompare(b.start));
   return (
     <>
-      <Hero eyebrow={`${me.name} · ${fmtShort(DEMO_TODAY)}`} title={byId(d.departments, me.deptId)?.name ?? "Department"}>
-        <p>{pendingLeave.length ? `${pendingLeave.length} leave ${pendingLeave.length === 1 ? "request is" : "requests are"} waiting for you.` : "No leave requests waiting."} {proxyNeeded.length ? `${proxyNeeded.length} ${proxyNeeded.length === 1 ? "class needs" : "classes need"} a proxy.` : "Every class has a teacher."}</p>
-        <Link href="/hod/leave" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-[14px] font-semibold text-on-primary transition-[background-color,transform] hover:bg-primary-strong active:scale-[0.97]">Leave & proxy <ArrowRight aria-hidden className="size-4" /></Link>
-      </Hero>
+      <PageHeader title={byId(d.departments, me.deptId)?.name ?? "Department"} subtitle={`${me.name} · ${fmtShort(DEMO_TODAY)}`} />
       {proxyNeeded.length ? <Callout tone="warn" title={`${proxyNeeded.length} upcoming ${proxyNeeded.length === 1 ? "class has" : "classes have"} no teacher`}>Teachers on approved leave still own these classes. <Link href="/hod/leave" className="font-semibold underline">Assign proxies</Link></Callout> : null}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard i={1} icon={UsersRound} label="Students" value={students.length} note={`${sections.length} sections`} tone="blue" href="/hod/people" />
-        <StatCard i={2} icon={UsersRound} label="Teachers" value={teachers.length} note="In the department" tone="violet" href="/hod/people" />
-        <StatCard i={3} href="/hod/leave" icon={Plane} label="Leave to approve" value={pendingLeave.length} note={pendingLeave.length ? "Waiting for you" : "All clear"} tone={pendingLeave.length ? "amber" : "green"} />
-        <StatCard i={4} href="/hod/leave" icon={CalendarClock} label="Classes needing cover" value={proxyNeeded.length} note={proxyNeeded.length ? "Assign a proxy" : "Every class has a teacher"} tone={proxyNeeded.length ? "red" : "green"} />
+        <StatCard icon={UsersRound} label="Students" value={students.length} note={`${sections.length} sections`} tone="blue" />
+        <StatCard icon={UsersRound} label="Teachers" value={teachers.length} note="In the department" tone="violet" />
+        <StatCard icon={Plane} label="Leave to approve" value={pendingLeave.length} note={pendingLeave.length ? "Waiting for you" : "All clear"} tone={pendingLeave.length ? "amber" : "green"} />
+        <StatCard icon={CalendarClock} label="Classes needing cover" value={proxyNeeded.length} note={proxyNeeded.length ? "Assign a proxy" : "Every class has a teacher"} tone={proxyNeeded.length ? "red" : "green"} />
       </div>
-      <Card i={2}>
+      <Card>
         <CardHeader title="Department classes today" href="/hod/timetable" action="Timetable" />
         {today.length === 0 ? <Empty icon={CalendarClock} title="No classes today" /> : <ul className="divide-y divide-line">{today.map((s) => <SessionRow key={s.id} d={d} s={s} who="section" />)}</ul>}
       </Card>
@@ -115,7 +112,7 @@ export function HodLeave() {
                   return (
                     <li key={t.id}>
                       <label className={`flex min-h-12 items-start gap-3 rounded-xl border px-3 py-2 ${el.ok ? "cursor-pointer border-line hover:bg-canvas" : "cursor-not-allowed border-line bg-canvas opacity-70"}`}>
-                        <input type="radio" name="proxy" disabled={!el.ok} checked={pick === t.id} onChange={() => setPick(t.id)} className="mt-1 size-4 accent-primary" />
+                        <input type="radio" name="proxy" disabled={!el.ok} checked={pick === t.id} onChange={() => setPick(t.id)} className="mt-1 size-4 accent-[#1f55e0]" />
                         <span><span className="block font-medium">{t.name}</span><span className="block text-xs text-muted">{el.ok ? "Available" : el.reasons.join(" · ")}</span></span>
                       </label>
                     </li>

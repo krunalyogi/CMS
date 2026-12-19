@@ -1,15 +1,12 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
-import type { ComponentType, CSSProperties, ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import type { LucideProps } from "lucide-react";
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
-/** Stagger index for the entrance animation (`.rise` reads --i). */
-export const stagger = (i: number): CSSProperties => ({ "--i": i }) as CSSProperties;
 
-export function Card({ children, className, as: Tag = "section", label, i }: { children: ReactNode; className?: string; as?: "section" | "div"; label?: string; i?: number }) {
+export function Card({ children, className, as: Tag = "section", label }: { children: ReactNode; className?: string; as?: "section" | "div"; label?: string }) {
   return (
-    <Tag aria-label={label} style={i === undefined ? undefined : stagger(i)} className={cx("min-w-0 rounded-[20px] bg-surface p-5 shadow-card", i !== undefined && "rise", className)}>
+    <Tag aria-label={label} className={cx("min-w-0 rounded-2xl border border-line bg-surface p-5 shadow-card", className)}>
       {children}
     </Tag>
   );
@@ -18,11 +15,10 @@ export function Card({ children, className, as: Tag = "section", label, i }: { c
 export function CardHeader({ title, href, action }: { title: string; href?: string; action?: string }) {
   return (
     <div className="mb-4 flex items-center justify-between gap-3">
-      <h2 className="text-[16px] font-semibold">{title}</h2>
+      <h2 className="text-[15px] font-semibold">{title}</h2>
       {href ? (
-        <Link href={href} className="inline-flex items-center gap-1 text-[13px] font-semibold text-link hover:underline">
+        <Link href={href} className="text-[13px] font-medium text-link hover:underline">
           {action ?? "View all"}
-          <ArrowRight aria-hidden className="size-3.5" />
         </Link>
       ) : null}
     </div>
@@ -37,59 +33,31 @@ const TONE = {
   red: "bg-bad-soft text-bad",
 } as const;
 export type Tone = keyof typeof TONE;
-export const TONES = TONE;
 
-export function IconTile({ icon: Icon, tone = "blue", size = "md" }: { icon: ComponentType<LucideProps>; tone?: Tone; size?: "sm" | "md" | "lg" }) {
+export function StatCard({ icon: Icon, label, value, note, tone = "blue" }: { icon: ComponentType<LucideProps>; label: string; value: ReactNode; note?: string; tone?: Tone }) {
   return (
-    <span className={cx("grid shrink-0 place-items-center", TONE[tone], size === "lg" ? "size-14 rounded-2xl" : size === "sm" ? "size-9 rounded-xl" : "size-11 rounded-xl")}>
-      <Icon aria-hidden className={size === "lg" ? "size-7" : size === "sm" ? "size-[18px]" : "size-[22px]" } />
-    </span>
-  );
-}
-
-export function StatCard({ icon: Icon, label, value, note, tone = "blue", href, i }: { icon: ComponentType<LucideProps>; label: string; value: ReactNode; note?: string; tone?: Tone; href?: string; i?: number }) {
-  const body = (
-    <>
+    <Card as="div" className="flex items-center gap-4 p-4">
+      <span className={cx("grid size-12 shrink-0 place-items-center rounded-xl", TONE[tone])}>
+        <Icon aria-hidden className="size-6" />
+      </span>
       <div className="min-w-0">
-        <span className={cx("mb-3 grid size-10 place-items-center rounded-xl", TONE[tone])}><Icon aria-hidden className="size-5" /></span>
         <p className="text-[13px] text-muted">{label}</p>
-        <p className="text-[28px] font-semibold leading-9 tabular-nums">{value}</p>
-        {note ? <p className={cx("truncate text-xs font-medium", tone === "red" ? "text-bad" : tone === "amber" ? "text-warn" : tone === "green" ? "text-good" : "text-muted")}>{note}</p> : null}
+        <p className="text-2xl font-semibold leading-8 tabular-nums">{value}</p>
+        {note ? <p className={cx("truncate text-xs font-medium", tone === "red" ? "text-bad" : tone === "amber" ? "text-warn" : "text-good")}>{note}</p> : null}
       </div>
-    </>
-  );
-  const cls = "flex min-w-0 flex-col rounded-[20px] bg-surface p-4 shadow-card";
-  if (href) {
-    return <Link href={href} style={i === undefined ? undefined : stagger(i)} className={cx(cls, "lift", i !== undefined && "rise")}>{body}</Link>;
-  }
-  return <div style={i === undefined ? undefined : stagger(i)} className={cx(cls, i !== undefined && "rise")}>{body}</div>;
-}
-
-/** Greeting block that opens every dashboard: plain large type on the page, then the one next action. */
-export function Hero({ eyebrow, title, question, children }: { eyebrow: string; title: string; question?: string; children?: ReactNode }) {
-  return (
-    <section aria-label="Welcome" className="rise min-w-0">
-      <p className="text-[13px] font-medium text-muted">{eyebrow}</p>
-      <h1 className="mt-1 text-[34px] font-semibold leading-[1.1] tracking-tight sm:text-[40px]">
-        {title}
-        {question ? <span className="block text-muted">{question}</span> : null}
-      </h1>
-      <div className="mt-4 max-w-md space-y-4 text-[15px] text-muted">{children}</div>
-    </section>
+    </Card>
   );
 }
 
 export function Badge({ children, tone = "blue" }: { children: ReactNode; tone?: Tone | "gray" }) {
-  // Neutral metadata is plain text; only states that need attention get a tinted background.
-  if (tone === "gray") return <span className="text-xs font-medium text-muted">{children}</span>;
-  return <span className={cx("inline-flex items-center rounded-lg px-2 py-0.5 text-xs font-semibold", TONE[tone])}>{children}</span>;
+  return <span className={cx("inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold", tone === "gray" ? "bg-canvas text-muted" : TONE[tone])}>{children}</span>;
 }
 
 export function PageHeader({ title, subtitle, children }: { title: string; subtitle?: string; children?: ReactNode }) {
   return (
-    <header className="rise flex flex-wrap items-end justify-between gap-3">
+    <header className="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-[24px] font-semibold leading-8">{title}</h1>
+        <h1 className="text-[22px] font-semibold leading-8">{title}</h1>
         {subtitle ? <p className="text-muted">{subtitle}</p> : null}
       </div>
       {children}
