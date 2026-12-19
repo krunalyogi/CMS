@@ -176,7 +176,7 @@ function UserMenu({ role, me }: { role: Role; me: User }) {
     <div ref={ref} className="relative">
       <button type="button" aria-label={`Account menu for ${me.name}`} aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex min-h-11 items-center gap-2.5 rounded-full bg-surface px-2 shadow-card transition-colors hover:bg-raised">
         <Avatar name={me.name} />
-        <span className="hidden text-left leading-tight md:block">
+        <span className="hidden whitespace-nowrap text-left leading-tight md:block">
           <span className="block text-[13px] font-semibold">{me.name}</span>
           <span className="block text-xs text-muted">{ROLE_LABEL[role]}</span>
         </span>
@@ -265,24 +265,22 @@ function Frame({ role, children }: { role: Role; children: ReactNode }) {
   }
   const items = navFor(role, d, me);
   return (
-    <div className="min-h-dvh bg-canvas">
-      <aside className="fixed left-5 top-1/2 z-30 hidden -translate-y-1/2 lg:block"><Sidebar role={role} items={items} path={path} d={d} /></aside>
-      <div className="p-0 sm:p-3 lg:p-5">
-        <div className="min-h-[calc(100dvh-1.5rem)] bg-sheet sm:rounded-[28px] lg:min-h-[calc(100dvh-2.5rem)] lg:pl-[5.5rem]">
-          <header className="flex items-center gap-1.5 px-3 py-4 sm:gap-3 sm:px-6 lg:px-8">
-            <span className="grid size-10 place-items-center rounded-xl bg-sidebar text-white lg:hidden"><GraduationCap aria-hidden className="size-5" /></span>
-            <span className="hidden text-[15px] font-semibold sm:inline lg:hidden">{site.product}</span>
-            <SearchBox role={role} items={items} d={d} me={me} />
-            <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-              <DemoControls d={d} />
-              <ThemeToggle />
-              <Bells role={role} d={d} me={me} />
-              <UserMenu role={role} me={me} />
-            </div>
-          </header>
-          <main id="main" className="space-y-6 px-4 pb-28 pt-2 sm:px-6 lg:px-8 lg:pb-10">{children}</main>
-        </div>
-        <footer className="hidden px-6 pb-2 pt-4 text-center text-xs text-muted lg:block">{site.college} · {site.demoNote}</footer>
+    <div className="min-h-dvh bg-sheet lg:pl-[5.75rem]">
+      <aside className="fixed left-0 top-1/2 z-30 hidden -translate-y-1/2 lg:block"><Sidebar role={role} items={items} path={path} d={d} /></aside>
+      <div className="mx-auto max-w-[1480px]">
+        <header className="flex items-center gap-1.5 px-3 py-4 sm:gap-3 sm:px-6 lg:px-8">
+          <span className="grid size-10 place-items-center rounded-xl bg-sidebar text-white lg:hidden"><GraduationCap aria-hidden className="size-5" /></span>
+          <span className="hidden text-[15px] font-semibold sm:inline lg:hidden">{site.product}</span>
+          <SearchBox role={role} items={items} d={d} me={me} />
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+            <DemoControls d={d} />
+            <ThemeToggle />
+            <Bells role={role} d={d} me={me} />
+            <UserMenu role={role} me={me} />
+          </div>
+        </header>
+        <main id="main" className="space-y-6 px-4 pb-28 pt-2 sm:px-6 lg:px-8 lg:pb-10">{children}</main>
+        <footer className="hidden px-8 pb-6 text-center text-xs text-muted lg:block">{site.college} · {site.demoNote}</footer>
       </div>
       <BottomNav role={role} items={items} path={path} />
       <Tour role={role} userId={me.id} name={me.name} />
