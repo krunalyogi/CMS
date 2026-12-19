@@ -28,8 +28,10 @@ const isActive = (path: string, role: Role, slug: string) => (slug ? path === hr
 /** Slim icon rail: names show on hover and keyboard focus, and are always in the link's accessible name. */
 function Sidebar({ role, items, path }: { role: Role; items: NavItem[]; path: string; d: DemoState }) {
   return (
-    <nav aria-label={`${ROLE_LABEL[role]} navigation`} className="flex w-[4.75rem] flex-col items-center gap-1 rounded-r-[2.5rem] bg-sidebar py-6 shadow-pop">
-      <span aria-hidden className="mb-3 grid size-11 place-items-center text-white"><GraduationCap className="size-7" /></span>
+    <nav aria-label={`${ROLE_LABEL[role]} navigation`} className="relative flex w-[4.75rem] flex-col items-center gap-1 rounded-r-[2.25rem] bg-sidebar py-7">
+      <span aria-hidden className="pointer-events-none absolute left-0 top-[-2rem] size-8" style={{ background: "radial-gradient(circle at 100% 0, transparent 2rem, var(--c-sidebar) 2rem)" }} />
+      <span aria-hidden className="pointer-events-none absolute bottom-[-2rem] left-0 size-8" style={{ background: "radial-gradient(circle at 100% 100%, transparent 2rem, var(--c-sidebar) 2rem)" }} />
+      <span aria-hidden className="mb-4 grid size-11 place-items-center text-white"><GraduationCap className="size-7" /></span>
       {items.map((item) => {
         const active = isActive(path, role, item.slug);
         const Icon = item.icon;
