@@ -117,7 +117,7 @@ export function Empty({ icon: Icon, title, children }: { icon: ComponentType<Luc
   );
 }
 export function Callout({ tone = "info", title, children }: { tone?: "info" | "warn" | "bad" | "good"; title?: string; children: ReactNode }) {
-  const c = { info: "border-primary/25 bg-primary-soft text-link-strong", warn: "border-warn/30 bg-warn-soft text-warn", bad: "border-bad/30 bg-bad-soft text-bad", good: "border-good/30 bg-good-soft text-good" }[tone];
+  const c = { info: "border-primary/25 bg-primary-soft text-link", warn: "border-warn/30 bg-warn-soft text-warn", bad: "border-bad/30 bg-bad-soft text-bad", good: "border-good/30 bg-good-soft text-good" }[tone];
   const Icon = tone === "good" ? CheckCircle2 : tone === "info" ? Info : AlertTriangle;
   return (
     <div className={cx("flex items-start gap-3 rounded-xl border px-4 py-3", c)}>

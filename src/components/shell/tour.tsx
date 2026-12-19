@@ -1,34 +1,31 @@
 "use client";
 
-import { CalendarCheck, ClipboardCheck, QrCode, ShieldCheck, Users } from "lucide-react";
-import type { ComponentType } from "react";
 import { useEffect, useState } from "react";
 import { Btn, Modal } from "@/components/ui/kit";
-import { IconTile, cx } from "@/components/ui/card";
+import { cx } from "@/components/ui/card";
 import type { Role } from "@/lib/domain/types";
-import type { LucideProps } from "lucide-react";
 
-type Step = { icon: ComponentType<LucideProps>; title: string; body: string };
+type Step = { title: string; body: string };
 const STEPS: Record<Role, Step[]> = {
   student: [
-    { icon: QrCode, title: "Check in with your QR", body: "When a class opens, show your QR code to the teacher. It refreshes every 30 seconds and only works on your own phone." },
-    { icon: ClipboardCheck, title: "See where you stand", body: "Attendance by subject, marks and assignments are on your dashboard. Anything below 75% is flagged early." },
-    { icon: ShieldCheck, title: "Something wrong? Dispute it", body: "If an absence is a mistake, raise a dispute. Your teacher decides first; your class coordinator has the final say." },
+    { title: "Check in with your QR", body: "When a class opens, show your QR code to the teacher. It refreshes every 30 seconds and only works on your own phone." },
+    { title: "See where you stand", body: "Attendance by subject, marks and assignments are on your dashboard. Anything below 75% is flagged early." },
+    { title: "Something wrong? Dispute it", body: "If an absence is a mistake, raise a dispute. Your teacher decides first; your class coordinator has the final say." },
   ],
   teacher: [
-    { icon: QrCode, title: "Start a class", body: "Open your class, start attendance, then scan each student's QR. Confirm to mark them present." },
-    { icon: ClipboardCheck, title: "Fill gaps by hand", body: "If a phone or network fails, mark the student present by hand and pick a reason. It stays on the record." },
-    { icon: Users, title: "Disputes and corrections", body: "Review disputes from your classes. If you coordinate a section, you also decide escalated disputes and corrections." },
+    { title: "Start a class", body: "Open your class, start attendance, then scan each student's QR. Confirm to mark them present." },
+    { title: "Fill gaps by hand", body: "If a phone or network fails, mark the student present by hand and pick a reason. It stays on the record." },
+    { title: "Disputes and corrections", body: "Review disputes from your classes. If you coordinate a section, you also decide escalated disputes and corrections." },
   ],
   hod: [
-    { icon: CalendarCheck, title: "Leave and proxy classes", body: "Approve teacher leave, then assign an eligible teacher to cover each class that would otherwise be empty." },
-    { icon: Users, title: "Timetable and people", body: "Create timetable slots with clash checks and see everyone in your department." },
-    { icon: ShieldCheck, title: "Attendance stays with teachers", body: "Attendance is between teachers and students, so you are never asked to review it." },
+    { title: "Leave and proxy classes", body: "Approve teacher leave, then assign an eligible teacher to cover each class that would otherwise be empty." },
+    { title: "Timetable and people", body: "Create timetable slots with clash checks and see everyone in your department." },
+    { title: "Attendance stays with teachers", body: "Attendance is between teachers and students, so you are never asked to review it." },
   ],
   admin: [
-    { icon: Users, title: "Set up the college", body: "Departments, programs, sections, people and enrolments are managed here, including CSV import." },
-    { icon: ShieldCheck, title: "Rules in one place", body: "Settings control the lock window, leaderboard weights and more. Every change is written to the audit log." },
-    { icon: ClipboardCheck, title: "Handle what has no owner", body: "Corrections that no coordinator can approve come to you on the dashboard." },
+    { title: "Set up the college", body: "Departments, programs, sections, people and enrolments are managed here, including CSV import." },
+    { title: "Rules in one place", body: "Settings control the lock window, leaderboard weights and more. Every change is written to the audit log." },
+    { title: "Handle what has no owner", body: "Corrections that no coordinator can approve come to you on the dashboard." },
   ],
 };
 
@@ -76,7 +73,7 @@ export function Tour({ role, userId, name }: { role: Role; userId: string; name:
     <Modal open={open} onClose={close} title={`Welcome, ${name.replace(/^(Dr|Prof)\.?\s+/, "").split(" ")[0]}`}>
       <div className="space-y-5">
         <div className="flex items-start gap-4">
-          <IconTile icon={s.icon} tone="blue" size="lg" />
+          <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-[15px] font-semibold text-white">{i + 1}</span>
           <div>
             <h3 className="text-[16px] font-semibold">{s.title}</h3>
             <p className="mt-1 text-muted">{s.body}</p>

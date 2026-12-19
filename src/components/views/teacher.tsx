@@ -4,6 +4,7 @@ import { ArrowRight, BookOpenCheck, Camera, CheckCircle2, ClipboardList, DoorOpe
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Badge, Card, CardHeader, Hero, PageHeader, StatCard, cx } from "@/components/ui/card";
+import { greeting } from "./student";
 import { MiniCalendar } from "@/components/ui/calendar";
 import { Bar } from "@/components/ui/charts";
 import { Btn, Callout, DataTable, Empty, Field, Input, Modal, Segmented, Select, Td, Textarea, done, toast } from "@/components/ui/kit";
@@ -270,7 +271,7 @@ export function TeacherDashboard() {
       {live ? <Callout tone="good" title={`${subjectOf(d, live)?.name} is open`}>Attendance is being taken. <Link href="/teacher/classes" className="font-semibold underline">Open the register</Link></Callout> : null}
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="min-w-0 space-y-6">
-          <Hero eyebrow={`${byId(d.departments, me.deptId)?.name ?? ""} · ${fmtShort(DEMO_TODAY)}`} title={`Good morning, ${me.name.replace(/^Dr\.?\s+|^Prof\.?\s+/, "").split(" ")[0]}!`}>
+          <Hero eyebrow={`${byId(d.departments, me.deptId)?.name ?? ""} · ${fmtShort(DEMO_TODAY)}`} title={`${greeting(d.now)}, ${me.name.replace(/^Dr\.?\s+|^Prof\.?\s+/, "").split(" ")[0]}!`}>
             <p>{classesToday === 0 ? "No classes today." : `${classesToday} ${classesToday === 1 ? "class" : "classes"} today.`} {toReview.length ? `${toReview.length} ${toReview.length === 1 ? "dispute needs" : "disputes need"} your decision.` : "No disputes waiting."}</p>
             <Link href="/teacher/classes" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-[14px] font-semibold text-white transition-[background-color,transform] hover:bg-primary-strong active:scale-[0.97]">Go to my classes <ArrowRight aria-hidden className="size-4" /></Link>
           </Hero>

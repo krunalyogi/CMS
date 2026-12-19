@@ -47,12 +47,11 @@ export function IconTile({ icon: Icon, tone = "blue", size = "md" }: { icon: Com
   );
 }
 
-export function StatCard({ icon, label, value, note, tone = "blue", href, i }: { icon: ComponentType<LucideProps>; label: string; value: ReactNode; note?: string; tone?: Tone; href?: string; i?: number }) {
+export function StatCard({ icon: Icon, label, value, note, tone = "blue", href, i }: { icon: ComponentType<LucideProps>; label: string; value: ReactNode; note?: string; tone?: Tone; href?: string; i?: number }) {
   const body = (
     <>
-      <IconTile icon={icon} tone={tone} />
-      <div className="mt-3 min-w-0">
-        <p className="text-[13px] text-muted">{label}</p>
+      <div className="min-w-0">
+        <p className="flex items-center gap-2 text-[13px] text-muted"><Icon aria-hidden className="size-4 shrink-0" />{label}</p>
         <p className="text-[28px] font-semibold leading-9 tabular-nums">{value}</p>
         {note ? <p className={cx("truncate text-xs font-medium", tone === "red" ? "text-bad" : tone === "amber" ? "text-warn" : "text-muted")}>{note}</p> : null}
       </div>
@@ -68,11 +67,8 @@ export function StatCard({ icon, label, value, note, tone = "blue", href, i }: {
 /** Greeting banner at the top of every dashboard: what is going on today and the one thing to do next. */
 export function Hero({ eyebrow, title, children, visual }: { eyebrow: string; title: string; children?: ReactNode; visual?: ReactNode }) {
   return (
-    <section aria-label="Welcome" className="rise relative overflow-hidden rounded-[24px] border border-line/70 bg-primary-soft p-6 sm:p-8">
-      <svg aria-hidden className="pointer-events-none absolute -right-10 -top-10 size-64 text-primary/10" viewBox="0 0 200 200" fill="none" stroke="currentColor" strokeWidth="14">
-        <circle cx="100" cy="100" r="40" /><circle cx="100" cy="100" r="70" /><circle cx="100" cy="100" r="98" />
-      </svg>
-      <div className="relative flex flex-wrap items-center justify-between gap-6">
+    <section aria-label="Welcome" className="rise rounded-[24px] border border-line/70 bg-primary-soft p-6 sm:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-6">
         <div className="min-w-0 max-w-md">
           <p className="text-[13px] font-semibold uppercase tracking-wide text-link">{eyebrow}</p>
           <h1 className="mt-1 text-[26px] font-semibold leading-8 sm:text-[30px] sm:leading-9">{title}</h1>
@@ -85,7 +81,9 @@ export function Hero({ eyebrow, title, children, visual }: { eyebrow: string; ti
 }
 
 export function Badge({ children, tone = "blue" }: { children: ReactNode; tone?: Tone | "gray" }) {
-  return <span className={cx("inline-flex items-center rounded-lg px-2 py-0.5 text-xs font-semibold", tone === "gray" ? "bg-canvas text-muted" : TONE[tone])}>{children}</span>;
+  // Neutral metadata is plain text; only states that need attention get a tinted background.
+  if (tone === "gray") return <span className="text-xs font-medium text-muted">{children}</span>;
+  return <span className={cx("inline-flex items-center rounded-lg px-2 py-0.5 text-xs font-semibold", TONE[tone])}>{children}</span>;
 }
 
 export function PageHeader({ title, subtitle, children }: { title: string; subtitle?: string; children?: ReactNode }) {

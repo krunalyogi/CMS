@@ -1,12 +1,12 @@
 "use client";
 
-import { ArrowRight, BookOpenCheck, Building2, Eye, EyeOff, GraduationCap, ShieldCheck, UserCheck, UsersRound } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, GraduationCap } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { site } from "@/config";
 import { Btn, Callout, Field, Input } from "@/components/ui/kit";
-import { IconTile, cx, type Tone } from "@/components/ui/card";
+import { cx } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { ensureLoaded } from "@/lib/domain/core";
 import { auth } from "@/lib/domain/actions-attendance";
@@ -22,7 +22,6 @@ const DEMO = [
 ] as const;
 
 const noop = () => () => {};
-const ROLE_ICON = { student: [BookOpenCheck, "blue"], teacher: [UserCheck, "green"], hod: [Building2, "violet"], admin: [UsersRound, "amber"] } as const;
 const BLURB: Record<Role, string> = {
   student: "Attendance, timetable, marks, assignments and leave.",
   teacher: "Take attendance, review disputes, marks and assignments.",
@@ -32,8 +31,7 @@ const BLURB: Record<Role, string> = {
 
 function Brand() {
   return (
-    <section className="relative m-4 hidden flex-col justify-between overflow-hidden rounded-[28px] bg-sidebar p-12 text-white lg:flex">
-      <svg aria-hidden className="pointer-events-none absolute -bottom-24 -right-24 size-[28rem] text-white/[0.05]" viewBox="0 0 200 200" fill="none" stroke="currentColor" strokeWidth="10"><circle cx="100" cy="100" r="30" /><circle cx="100" cy="100" r="60" /><circle cx="100" cy="100" r="92" /></svg>
+    <section className="m-4 hidden flex-col justify-between rounded-[28px] bg-sidebar p-12 text-white lg:flex">
       <div className="flex items-center gap-3">
         <span className="grid size-11 place-items-center rounded-2xl bg-primary"><GraduationCap aria-hidden className="size-6" /></span>
         <span className="text-xl font-semibold">{site.product}</span>
@@ -43,7 +41,7 @@ function Brand() {
         <p className="mt-4 max-w-md text-lg text-white/75">{site.tagline}</p>
         <ul className="mt-8 space-y-3 text-white/85">
           {["Device-bound QR check-in, confirmed by the teacher", "Disputes decided by the teacher and class coordinator", "Timetable, leave and proxy classes without clashes", "A fair, transparent Playground leaderboard"].map((t) => (
-            <li key={t} className="flex items-start gap-3"><ShieldCheck aria-hidden className="mt-1 size-4 shrink-0 text-[#9fb4ff]" />{t}</li>
+            <li key={t} className="border-l-2 border-white/25 pl-4">{t}</li>
           ))}
         </ul>
       </div>
@@ -72,7 +70,6 @@ export function RoleChooser() {
             {DEMO.map((a) => (
               <li key={a.role}>
                 <Link href={`/login/${a.role}`} className="lift flex min-h-16 items-center gap-3 rounded-2xl border border-line/70 bg-surface px-4 py-3">
-                  <IconTile icon={ROLE_ICON[a.role][0]} tone={ROLE_ICON[a.role][1] as Tone} />
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">{a.label} sign in</span>
                     <span className="block text-[13px] text-muted">{BLURB[a.role]}</span>

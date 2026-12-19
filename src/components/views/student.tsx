@@ -5,7 +5,7 @@ import { ArrowDown, ArrowRight, ArrowUp, BookOpenCheck, CalendarCheck, CheckCirc
 import Link from "next/link";
 import QRCode from "qrcode";
 import { useEffect, useMemo, useState } from "react";
-import { Badge, Card, CardHeader, Hero, IconTile, PageHeader, StatCard, TONES, cx, gradeTone, type Tone } from "@/components/ui/card";
+import { Badge, Card, CardHeader, Hero, PageHeader, StatCard, cx, gradeTone } from "@/components/ui/card";
 import { MiniCalendar } from "@/components/ui/calendar";
 import { Bar, Donut, Ring } from "@/components/ui/charts";
 import { Btn, Callout, Empty, Field, Modal, Segmented, Select, Textarea, done, toast } from "@/components/ui/kit";
@@ -18,6 +18,9 @@ import { ATT_LABEL, ATT_TONE, WeekTimetable, pctTone, roomOf, subjectOf } from "
 import { AnnouncementsView, DevicesCard, LeaveView, NotificationsView, ProfileView, titleCase, useCtx } from "./shared";
 import { audienceMatches } from "@/lib/domain/rules";
 
+/** Greeting that follows the (demo) clock rather than always saying morning. */
+export const greeting = (now: string) => { const h = Number(now.slice(11, 13)); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; };
+
 function useMySubjects() {
   const { d, me } = useCtx();
   const secId = currentSectionOf(d, me.id);
@@ -27,8 +30,6 @@ function useMySubjects() {
 }
 
 /* ───────────── dashboard ───────────── */
-const SUBJECT_TONES = ["blue", "violet", "green", "amber", "red"] as const;
-
 export function StudentDashboard() {
   const { d, me, sec, subjects } = useMySubjects();
   const overall = tally(d, me.id);
@@ -57,7 +58,7 @@ export function StudentDashboard() {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="min-w-0 space-y-6">
           <div className="grid gap-4 2xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-            <Hero eyebrow={`${sec ? sectionLabel(d, sec.id) : "Not enrolled"} · ${fmtShort(DEMO_TODAY)}`} title={`Good morning, ${me.name.split(" ")[0]}!`} visual={<Ring value={overall.pct} label="Overall attendance" tone={tone} sub="attendance" size={132} />}>
+            <Hero eyebrow={`${sec ? sectionLabel(d, sec.id) : "Not enrolled"} · ${fmtShort(DEMO_TODAY)}`} title={`${greeting(d.now)}, ${me.name.split(" ")[0]}!`} visual={<Ring value={overall.pct} label="Overall attendance" tone={tone} sub="attendance" size={132} />}>
               <p>{classesToday === 0 ? "No classes today." : `${classesToday} ${classesToday === 1 ? "class" : "classes"} today.`} {pending.length ? `${pending.length} ${pending.length === 1 ? "assignment is" : "assignments are"} waiting.` : "Nothing pending."}</p>
               <Link href="/student/qr" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-[14px] font-semibold text-white transition-[background-color,transform] hover:bg-primary-strong active:scale-[0.97]">Open QR check-in <ArrowRight aria-hidden className="size-4" /></Link>
             </Hero>
@@ -74,22 +75,15 @@ export function StudentDashboard() {
             <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {subjects.map((s, k) => {
                 const t = tally(d, me.id, { subjectId: s.id });
-                const tn = SUBJECT_TONES[k % SUBJECT_TONES.length];
                 return (
-                  <li key={s.id} className="lift overflow-hidden rounded-2xl border border-line/70 bg-surface">
-                    <div className={cx("flex h-20 items-center justify-between px-4", TONES[tn])}>
-                      <BookOpenCheck aria-hidden className="size-8" />
-                      <span className="text-xs font-semibold">{t.total} classes</span>
+                  <li key={s.id} className="lift rounded-2xl border border-line/70 bg-surface p-4">
+                    <p className="truncate font-semibold">{s.name}</p>
+                    <p className="truncate text-xs text-muted">{teacherOf(s.id)}</p>
+                    <div className="mt-4 flex items-center gap-3">
+                      <div className="flex-1"><Bar i={k} value={t.pct ?? 0} tone={pctTone(t.pct)} label={`${s.name} attendance`} /></div>
+                      <span className="text-[13px] font-semibold tabular-nums">{t.pct === null ? "—" : `${t.pct}%`}</span>
                     </div>
-                    <div className="p-4">
-                      <p className="truncate font-semibold">{s.name}</p>
-                      <p className="truncate text-xs text-muted">{teacherOf(s.id)}</p>
-                      <div className="mt-3 flex items-center gap-3">
-                        <div className="flex-1"><Bar i={k} value={t.pct ?? 0} tone={pctTone(t.pct)} label={`${s.name} attendance`} /></div>
-                        <span className="text-[13px] font-semibold tabular-nums">{t.pct === null ? "—" : `${t.pct}%`}</span>
-                      </div>
-                      <p className="mt-1 text-xs text-muted">{t.present}/{t.total} attended</p>
-                    </div>
+                    <p className="mt-1 text-xs text-muted">{t.present} of {t.total} classes attended</p>
                   </li>
                 );
               })}
@@ -116,9 +110,9 @@ export function StudentDashboard() {
                 <ul className="space-y-3">
                   {activity.map((n) => (
                     <li key={n.id} className="flex items-start gap-3">
-                      <IconTile size="sm" icon={n.read ? CheckCircle2 : Flag} tone={n.read ? "green" : "blue"} />
+                      <span aria-hidden className={cx("mt-2 size-2 shrink-0 rounded-full", n.read ? "bg-line" : "bg-primary")} />
                       <div className="min-w-0 flex-1">
-                        <Link href={n.href ?? "/student/notifications"} className="block truncate font-medium hover:underline">{n.title}</Link>
+                        <Link href={n.href ?? "/student/notifications"} className={cx("block truncate hover:underline", n.read ? "font-medium" : "font-semibold")}>{n.title}{n.read ? "" : <span className="sr-only"> (unread)</span>}</Link>
                         <p className="truncate text-xs text-muted">{n.body}</p>
                       </div>
                       <span className="shrink-0 text-xs text-muted">{fmtShort(n.createdAt.slice(0, 10))}</span>
@@ -161,12 +155,12 @@ export function StudentDashboard() {
             <CardHeader title="Upcoming classes" href="/student/timetable" action="Timetable" />
             {upcoming.length === 0 ? <Empty icon={CalendarCheck} title="No upcoming classes" /> : (
               <ul className="space-y-3">
-                {upcoming.map((s, k) => (
+                {upcoming.map((s) => (
                   <li key={s.id} className="flex items-center gap-3">
-                    <IconTile size="sm" icon={BookOpenCheck} tone={SUBJECT_TONES[k % SUBJECT_TONES.length]} />
-                    <div className="min-w-0 flex-1">
+                    <div className="w-14 shrink-0 tabular-nums"><p className="font-semibold">{s.start}</p><p className="text-xs text-muted">{s.date === DEMO_TODAY ? "Today" : fmtShort(s.date).split(",")[0]}</p></div>
+                    <div className="min-w-0 flex-1 border-l border-line pl-3">
                       <p className="truncate font-medium">{subjectOf(d, s)?.name}</p>
-                      <p className="truncate text-xs text-muted">{s.date === DEMO_TODAY ? "Today" : fmtShort(s.date)}, {s.start} · {roomOf(d, s)}</p>
+                      <p className="truncate text-xs text-muted">{roomOf(d, s)}</p>
                     </div>
                   </li>
                 ))}
@@ -175,12 +169,12 @@ export function StudentDashboard() {
           </Card>
           <Card i={3}>
             <CardHeader title="Quick links" />
-            <ul className="grid grid-cols-2 gap-3">
-              {[{ href: "/student/qr", label: "QR check-in", icon: QrCode, tone: "blue" }, { href: "/student/assignments", label: "Assignments", icon: ClipboardList, tone: "amber" }, { href: "/student/marks", label: "Marks", icon: BookOpenCheck, tone: "green" }, { href: "/student/leave", label: "Apply leave", icon: CalendarCheck, tone: "violet" }].map((q) => (
+            <ul className="divide-y divide-line">
+              {[{ href: "/student/qr", label: "QR check-in" }, { href: "/student/assignments", label: "Assignments" }, { href: "/student/marks", label: "Marks" }, { href: "/student/leave", label: "Apply for leave" }].map((q) => (
                 <li key={q.href}>
-                  <Link href={q.href} className="lift flex flex-col items-center gap-2 rounded-2xl border border-line/70 p-3 text-center text-[13px] font-medium">
-                    <IconTile size="sm" icon={q.icon} tone={q.tone as Tone} />
+                  <Link href={q.href} className="group flex min-h-11 items-center justify-between font-medium">
                     {q.label}
+                    <ArrowRight aria-hidden className="size-4 text-muted transition-transform duration-150 group-hover:translate-x-0.5" />
                   </Link>
                 </li>
               ))}

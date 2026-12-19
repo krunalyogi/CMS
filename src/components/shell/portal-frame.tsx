@@ -40,7 +40,7 @@ function Sidebar({ role, items, path, d }: { role: Role; items: NavItem[]; path:
           const active = isActive(path, role, item.slug);
           const Icon = item.icon;
           return (
-            <Link key={item.slug} href={hrefOf(role, item.slug)} aria-current={active ? "page" : undefined} className={cx("flex min-h-10 items-center gap-3 rounded-xl px-3.5 text-[14px] font-medium transition-[background-color,color,transform] duration-150 active:scale-[0.98]", active ? "bg-primary text-white shadow-[0_6px_16px_rgb(66_86_216/0.45)]" : "text-white/80 hover:bg-white/10 hover:text-white")}>
+            <Link key={item.slug} href={hrefOf(role, item.slug)} aria-current={active ? "page" : undefined} className={cx("flex min-h-10 items-center gap-3 rounded-xl px-3.5 text-[14px] font-medium transition-[background-color,color,transform] duration-150 active:scale-[0.98]", active ? "bg-primary text-white" : "text-white/80 hover:bg-white/10 hover:text-white")}>
               <Icon aria-hidden className="size-[18px]" />
               {item.label}
             </Link>
