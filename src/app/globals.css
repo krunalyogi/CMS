@@ -1,68 +1,69 @@
 @import "tailwindcss";
 
-/* Colour tokens live in CSS variables so the whole app can switch between light and dark. */
-/* Periwinkle and white, with soft tints for status. One hue family keeps it calm. */
+/* Colour tokens live in CSS variables so the whole app can switch between light and dark.
+   Cool neutral greys carry the layout; one deep indigo marks the institution (sidebar) and actions.
+   Status colours are used as text and small dots, not as pastel fills. */
 :root {
-  --c-canvas: #f1f2fb;
-  --c-sheet: #f6f6fc;
+  --c-canvas: #f4f5f7;
+  --c-sheet: #f4f5f7;
   --c-surface: #ffffff;
-  --c-raised: #efeffa;
-  --c-ink: #1a1a3a;
-  --c-muted: #62628a;
-  --c-line: #e4e4f2;
-  --c-primary: #6558ee;
-  --c-primary-strong: #5246d6;
-  --c-primary-soft: #ecebff;
+  --c-raised: #f0f1f4;
+  --c-ink: #14161c;
+  --c-muted: #5d6370;
+  --c-line: #e2e4e9;
+  --c-primary: #3f3cbb;
+  --c-primary-strong: #322fa0;
+  --c-primary-soft: #ececfa;
   --c-on-primary: #ffffff;
-  --c-link: #4a3fd0;
-  --c-good: #0d7352;
-  --c-good-soft: #dcf5ea;
-  --c-warn: #9a5a00;
-  --c-warn-soft: #fff0d4;
-  --c-bad: #c0304a;
-  --c-bad-soft: #ffe3e8;
-  --c-violet: #7a3fd0;
-  --c-violet-soft: #f0e6ff;
-  --c-sidebar: #6558ee;
-  --c-primary-rail: #5446e0;
-  --c-chart-a: #6558ee;
-  --c-chart-b: #f0a6b4;
-  --shadow-card: 0 1px 2px rgb(60 50 160 / 0.05), 0 10px 28px rgb(60 50 160 / 0.08);
-  --shadow-pop: 0 14px 44px rgb(40 30 130 / 0.2);
+  --c-link: #3f3cbb;
+  --c-good: #12784f;
+  --c-good-soft: #e3f3ec;
+  --c-warn: #955705;
+  --c-warn-soft: #fbf0de;
+  --c-bad: #be2f48;
+  --c-bad-soft: #fbe7ea;
+  --c-violet: #6c3fb8;
+  --c-violet-soft: #f1ebfa;
+  --c-sidebar: #1d1f4a;
+  --c-primary-rail: #1d1f4a;
+  --c-chart-a: #3f3cbb;
+  --c-chart-b: #e58b9c;
+  --shadow-card: 0 1px 2px rgb(16 18 27 / 0.04);
+  --shadow-pop: 0 12px 32px rgb(16 18 27 / 0.14), 0 2px 6px rgb(16 18 27 / 0.06);
   color-scheme: light;
 }
 .dark {
-  --c-canvas: #090914;
-  --c-sheet: #11112a;
-  --c-surface: #1a1a3a;
-  --c-raised: #23234a;
-  --c-ink: #ecebff;
-  --c-muted: #a9a9d0;
-  --c-line: #2c2c58;
-  --c-primary: #968dff;
-  --c-primary-strong: #b0a9ff;
-  --c-primary-soft: #2a2a5c;
-  --c-on-primary: #0e0e26;
-  --c-link: #b9b3ff;
-  --c-good: #6fe3b6;
-  --c-good-soft: #10362b;
-  --c-warn: #ffc56e;
-  --c-warn-soft: #3a2b0c;
-  --c-bad: #ff9aae;
-  --c-bad-soft: #451a26;
-  --c-violet: #cdb0ff;
-  --c-violet-soft: #2e2058;
-  --c-sidebar: #3b34a6;
-  --c-primary-rail: #3b34a6;
-  --c-chart-a: #968dff;
-  --c-chart-b: #ff9aae;
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px rgb(0 0 0 / 0.3);
-  --shadow-pop: 0 14px 44px rgb(0 0 0 / 0.6);
+  --c-canvas: #0e0f14;
+  --c-sheet: #0e0f14;
+  --c-surface: #16171f;
+  --c-raised: #1d1f29;
+  --c-ink: #ecedf2;
+  --c-muted: #a0a4b2;
+  --c-line: #2a2c38;
+  --c-primary: #8b88f5;
+  --c-primary-strong: #a5a3f8;
+  --c-primary-soft: #24234a;
+  --c-on-primary: #0e0f14;
+  --c-link: #a9a7fa;
+  --c-good: #5fd3a2;
+  --c-good-soft: #123227;
+  --c-warn: #f0b85c;
+  --c-warn-soft: #33260f;
+  --c-bad: #ff8fa2;
+  --c-bad-soft: #3b1820;
+  --c-violet: #c3a8ff;
+  --c-violet-soft: #2a2048;
+  --c-sidebar: #12132e;
+  --c-primary-rail: #1d1f4a;
+  --c-chart-a: #8b88f5;
+  --c-chart-b: #ff8fa2;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.5);
   color-scheme: dark;
 }
 
 @theme inline {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --color-canvas: var(--c-canvas);
   --color-sheet: var(--c-sheet);
   --color-surface: var(--c-surface);
@@ -90,7 +91,8 @@
 }
 
 html { background: var(--c-canvas); color: var(--c-ink); }
-body { font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+body { font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; background: var(--c-canvas); color: var(--c-ink); font-feature-settings: "ss01"; }
+h1, h2, h3 { letter-spacing: -0.011em; }
 
 :focus-visible { outline: 2px solid var(--c-primary); outline-offset: 2px; border-radius: 6px; }
 
@@ -104,7 +106,6 @@ body { font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit
 .grow { animation: grow 700ms cubic-bezier(0.22, 1, 0.36, 1) both; transform-origin: left; animation-delay: calc(var(--i, 0) * 60ms + 120ms); }
 .sweep { animation: sweep 1100ms cubic-bezier(0.33, 1, 0.68, 1) both; }
 .lift { transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1); }
-@media (hover: hover) { .lift:hover { transform: translateY(-2px); box-shadow: var(--shadow-pop); } }
 @media (prefers-reduced-motion: reduce) {
   .rise, .pop, .grow, .sweep { animation: none; }
   .lift:hover { transform: none; }

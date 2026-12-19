@@ -3,7 +3,7 @@
 import { BookOpenCheck, Camera, CheckCircle2, ClipboardList, DoorOpen, Flag, Play, Plane, QrCode, Users } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Badge, Card, CardHeader, PageHeader, StatCard, cx } from "@/components/ui/card";
+import { Badge, Card, CardHeader, PageHeader, StatCard, StatGrid, cx } from "@/components/ui/card";
 import { Bar } from "@/components/ui/charts";
 import { Btn, Callout, DataTable, Empty, Field, Input, Modal, Segmented, Select, Td, Textarea, done, toast } from "@/components/ui/kit";
 import { getState } from "@/lib/domain/core";
@@ -266,12 +266,12 @@ export function TeacherDashboard() {
     <>
       <PageHeader title={`Good morning, ${me.name.replace(/^Dr\.?\s+|^Prof\.?\s+/, "").split(" ")[0]}`} subtitle={`${byId(d.departments, me.deptId)?.name ?? ""} · ${fmtShort(DEMO_TODAY)}`} />
       {live ? <Callout tone="good" title={`${subjectOf(d, live)?.name} is open`}>Attendance is being taken. <Link href="/teacher/classes" className="font-semibold underline">Open the register</Link></Callout> : null}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <StatGrid className="sm:grid-cols-2 xl:grid-cols-4">
         <StatCard icon={DoorOpen} label="Classes today" value={today.filter((s) => s.status !== "CANCELLED").length} note={`${sections.size} sections taught`} tone="blue" />
         <StatCard icon={Flag} label="Disputes to review" value={toReview.length} note={toReview.length ? "Waiting for you" : "All clear"} tone={toReview.length ? "amber" : "green"} />
         <StatCard icon={ClipboardList} label="Assignments to verify" value={toVerify} note="Viewed, not verified" tone={toVerify ? "amber" : "green"} />
         <StatCard icon={BookOpenCheck} label="Marks unpublished" value={unpublished.length} note={unpublished[0]?.title ?? "Nothing pending"} tone={unpublished.length ? "violet" : "green"} />
-      </div>
+      </StatGrid>
       <div className="grid gap-6 xl:grid-cols-3">
         <Card className="xl:col-span-2">
           <CardHeader title="Today's classes" href="/teacher/classes" action="Manage" />

@@ -7,9 +7,9 @@ import { cx } from "@/components/ui/card";
 /** Light | Dark segmented switch. */
 export function ThemeToggle({ className = "" }: { className?: string }) {
   const dark = useDark();
-  const seg = (on: boolean) => cx("inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-colors duration-150", on ? "bg-primary text-on-primary" : "text-muted hover:text-ink");
+  const seg = (on: boolean) => cx("inline-flex min-h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium transition-colors duration-150", on ? "bg-surface text-ink shadow-card" : "text-muted hover:text-ink");
   return (
-    <div role="group" aria-label="Colour theme" className={cx("inline-flex items-center rounded-full bg-surface p-1 shadow-card", className)}>
+    <div role="group" aria-label="Colour theme" className={cx("inline-flex items-center rounded-lg border border-line bg-raised p-0.5", className)}>
       <button type="button" aria-label="Light" aria-pressed={!dark} onClick={() => setDark(false)} className={seg(!dark)}>
         <Sun aria-hidden className="size-4" /><span className="hidden sm:inline">Light</span>
       </button>

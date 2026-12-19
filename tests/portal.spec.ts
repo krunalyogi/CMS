@@ -282,7 +282,7 @@ test("HOD stays out of attendance: no attendance or dispute pages, and the coord
   await login(hod, "hod");
   await expect(hod.getByRole("link", { name: /Attendance|Disputes/ })).toHaveCount(0);
   await hod.goto("/hod/attendance");
-  await expect(hod.getByText(/page could not be found|404/i).first()).toBeVisible();
+  await expect(hod.getByRole("heading", { name: "This address does not exist" })).toBeVisible();
   await login(coord, "teacher");
   await coord.goto("/teacher/disputes");
   await expect(coord.getByText("final decision").first()).toBeVisible();

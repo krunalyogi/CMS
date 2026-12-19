@@ -35,7 +35,7 @@ export function Toaster() {
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-24 z-[60] flex flex-col items-center gap-2 px-4 lg:bottom-6">
       {list.map((t) => (
-        <div key={t.id} role={t.kind === "err" ? "alert" : "status"} className={cx("rise pointer-events-auto flex w-full max-w-md items-start gap-2.5 rounded-2xl border px-4 py-3 text-[14px] shadow-pop", t.kind === "err" ? "border-bad/30 bg-bad-soft text-bad" : "border-good/30 bg-good-soft text-good")}>
+        <div key={t.id} role={t.kind === "err" ? "alert" : "status"} className={cx("rise pointer-events-auto flex w-full max-w-md items-start gap-2.5 rounded-xl px-4 py-3 text-[14px] shadow-pop", t.kind === "err" ? "bg-bad text-white" : "bg-ink text-surface")}>
           {t.kind === "err" ? <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0" /> : <CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0" />}
           <span className="font-medium">{t.text}</span>
         </div>
@@ -46,9 +46,9 @@ export function Toaster() {
 
 /* ───────────── buttons & fields ───────────── */
 const BTN = {
-  primary: "bg-primary text-on-primary hover:bg-primary-strong disabled:bg-primary/40",
-  secondary: "border border-line bg-surface text-ink hover:bg-canvas disabled:text-muted",
-  danger: "bg-bad-soft text-bad hover:brightness-95 disabled:opacity-50",
+  primary: "bg-primary text-on-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.12)] hover:bg-primary-strong disabled:bg-primary/40",
+  secondary: "border border-line bg-surface text-ink shadow-card hover:bg-raised disabled:text-muted",
+  danger: "border border-line bg-surface text-bad shadow-card hover:bg-bad-soft disabled:opacity-50",
   ghost: "text-link hover:bg-primary-soft disabled:text-muted",
 } as const;
 export function Btn({ variant = "primary", size = "md", className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: keyof typeof BTN; size?: "sm" | "md" }) {
@@ -56,11 +56,11 @@ export function Btn({ variant = "primary", size = "md", className, ...p }: Butto
     <button
       type="button"
       {...p}
-      className={cx("inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-[background-color,transform] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:active:scale-100", size === "sm" ? "min-h-9 px-3 text-[13px]" : "min-h-11 px-4 text-[14px]", BTN[variant], className)}
+      className={cx("inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-[background-color,transform] duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:active:scale-100", size === "sm" ? "min-h-9 px-3 text-[13px]" : "min-h-10 px-4 text-[14px]", BTN[variant], className)}
     />
   );
 }
-const CONTROL = "min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-[14px] placeholder:text-muted disabled:bg-canvas";
+const CONTROL = "min-h-10 w-full rounded-lg border border-line bg-surface px-3 text-[14px] shadow-card placeholder:text-muted hover:border-muted/40 disabled:bg-canvas";
 export function Field({ label, hint, error, children, className }: { label: string; hint?: string; error?: string; children: ReactNode; className?: string }) {
   return (
     <label className={cx("block space-y-1.5", className)}>
@@ -91,7 +91,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
       aria-labelledby={id}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
-      className={cx("m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-[24px] bg-surface p-0 text-ink shadow-pop backdrop:bg-ink/50 sm:m-auto sm:rounded-[24px]", wide ? "sm:max-w-2xl" : "sm:max-w-lg")}
+      className={cx("m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-[24px] bg-surface p-0 text-ink shadow-pop backdrop:bg-ink/50 sm:m-auto sm:rounded-2xl", wide ? "sm:max-w-2xl" : "sm:max-w-lg")}
     >
       {open ? (
         <div className="p-5">

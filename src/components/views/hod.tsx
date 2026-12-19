@@ -3,7 +3,7 @@
 import { CalendarClock, Download, Plane, Plus, Search, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Badge, Card, CardHeader, PageHeader, StatCard } from "@/components/ui/card";
+import { Badge, Card, CardHeader, PageHeader, StatCard, StatGrid } from "@/components/ui/card";
 import { Btn, Callout, DataTable, Empty, Field, Input, Modal, Select, Td, Textarea, done } from "@/components/ui/kit";
 import { leaves, proxies, slotsApi } from "@/lib/domain/actions-academic";
 import { DEMO_TODAY, dayName, fmtDate, fmtShort } from "@/lib/domain/dates";
@@ -31,12 +31,12 @@ export function HodDashboard() {
     <>
       <PageHeader title={byId(d.departments, me.deptId)?.name ?? "Department"} subtitle={`${me.name} · ${fmtShort(DEMO_TODAY)}`} />
       {proxyNeeded.length ? <Callout tone="warn" title={`${proxyNeeded.length} upcoming ${proxyNeeded.length === 1 ? "class has" : "classes have"} no teacher`}>Teachers on approved leave still own these classes. <Link href="/hod/leave" className="font-semibold underline">Assign proxies</Link></Callout> : null}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <StatGrid className="sm:grid-cols-2 xl:grid-cols-4">
         <StatCard icon={UsersRound} label="Students" value={students.length} note={`${sections.length} sections`} tone="blue" />
         <StatCard icon={UsersRound} label="Teachers" value={teachers.length} note="In the department" tone="violet" />
         <StatCard icon={Plane} label="Leave to approve" value={pendingLeave.length} note={pendingLeave.length ? "Waiting for you" : "All clear"} tone={pendingLeave.length ? "amber" : "green"} />
         <StatCard icon={CalendarClock} label="Classes needing cover" value={proxyNeeded.length} note={proxyNeeded.length ? "Assign a proxy" : "Every class has a teacher"} tone={proxyNeeded.length ? "red" : "green"} />
-      </div>
+      </StatGrid>
       <Card>
         <CardHeader title="Department classes today" href="/hod/timetable" action="Timetable" />
         {today.length === 0 ? <Empty icon={CalendarClock} title="No classes today" /> : <ul className="divide-y divide-line">{today.map((s) => <SessionRow key={s.id} d={d} s={s} who="section" />)}</ul>}

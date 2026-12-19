@@ -2,7 +2,7 @@
 
 import { Building2, Download, GraduationCap, Plus, ScrollText, ShieldCheck, Upload, UsersRound } from "lucide-react";
 import { useState } from "react";
-import { Badge, Card, CardHeader, PageHeader, StatCard } from "@/components/ui/card";
+import { Badge, Card, CardHeader, PageHeader, StatCard, StatGrid } from "@/components/ui/card";
 import { Btn, Callout, DataTable, Empty, Field, Input, Modal, Select, Td, done } from "@/components/ui/kit";
 import { correctionApprover, devices, disputes } from "@/lib/domain/actions-attendance";
 import { admin } from "@/lib/domain/actions-academic";
@@ -22,12 +22,12 @@ export function AdminDashboard() {
   return (
     <>
       <PageHeader title="Institution overview" subtitle={`${d.settings.institution} · ${d.years.find((y) => y.current)?.label} academic year`} />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <StatGrid className="sm:grid-cols-2 xl:grid-cols-4">
         <StatCard icon={GraduationCap} label="Students" value={count("student")} note={`${d.users.filter((u) => u.role === "student" && u.status !== "ACTIVE").length} not active`} tone="blue" />
         <StatCard icon={UsersRound} label="Teachers & HODs" value={count("teacher") + count("hod")} tone="violet" />
         <StatCard icon={Building2} label="Departments" value={d.departments.filter((x) => x.active).length} note={`${d.sections.filter((s) => s.active).length} sections`} tone="green" />
         <StatCard icon={ScrollText} label="Audit entries" value={d.audit.length} note="Every change is recorded" tone="amber" />
-      </div>
+      </StatGrid>
       {full.length ? <Callout tone="warn" title="Sections at capacity">{full.map((s) => sectionLabel(d, s.id)).join(", ")}</Callout> : null}
       {noCc.length ? <Callout tone="info" title="Sections without a class coordinator">{noCc.map((s) => sectionLabel(d, s.id)).join(", ")}. Student leave falls back to the HOD.</Callout> : null}
       {corrections.length ? (

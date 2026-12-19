@@ -5,7 +5,7 @@ import { ArrowDown, ArrowUp, BookOpenCheck, CalendarCheck, CheckCircle2, Clipboa
 import Link from "next/link";
 import QRCode from "qrcode";
 import { useEffect, useMemo, useState } from "react";
-import { Badge, Card, CardHeader, PageHeader, StatCard, cx, gradeTone } from "@/components/ui/card";
+import { Badge, Card, CardHeader, PageHeader, StatCard, StatGrid, cx, gradeTone } from "@/components/ui/card";
 import { Bar, Donut } from "@/components/ui/charts";
 import { Btn, Callout, Empty, Field, Modal, Segmented, Select, Textarea, done, toast } from "@/components/ui/kit";
 import { disputes, activeSessionFor, qr } from "@/lib/domain/actions-attendance";
@@ -45,12 +45,12 @@ export function StudentDashboard() {
         </Callout>
       ) : null}
       {low.length ? <Callout tone="warn" title="Attendance is below 75%">{low.map((x) => `${x.s.name} (${x.t.pct}%)`).join(", ")}</Callout> : null}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <StatGrid className="sm:grid-cols-2 xl:grid-cols-4">
         <StatCard icon={ClipboardCheck} label="Attendance" value={overall.pct === null ? "—" : `${overall.pct}%`} note={`${overall.present} of ${overall.total} classes`} tone={overall.pct === null ? "blue" : pctTone(overall.pct) === "green" ? "green" : pctTone(overall.pct) === "amber" ? "amber" : "red"} />
         <StatCard icon={CalendarCheck} label="Classes today" value={today.filter((s) => s.status !== "CANCELLED").length} note={today.some((s) => s.status === "CANCELLED") ? "1 cancelled" : "On schedule"} tone="violet" />
         <StatCard icon={ClipboardList} label="Assignments pending" value={pending.length} note={pending[0] ? `Next due ${fmtShort(pending[0].due)}` : "All verified"} tone={pending.length ? "amber" : "green"} />
         <StatCard icon={Trophy} label="Playground rank" value={rank?.rank ? `#${rank.rank}` : "—"} note={rank?.rank ? `Score ${rank.score}` : rank?.notRankedReason ?? "Not ranked yet"} tone="blue" />
-      </div>
+      </StatGrid>
       <div className="grid gap-6 xl:grid-cols-3">
         <Card className="xl:col-span-2">
           <CardHeader title="Today's classes" href="/student/timetable" action="Full timetable" />
@@ -316,7 +316,7 @@ export function StudentQr() {
               {!dev || keyHere === false ? <Callout tone="warn" title="Register this device first">Add this browser as one of your devices on the right, then come back.</Callout> : null}
               {running ? (
                 <div className="grid place-items-center gap-3">
-                  <div className="rounded-2xl border border-line bg-white p-3">
+                  <div className="rounded-xl border border-line bg-white p-3">
                     {img ? <img src={img} alt="Your attendance QR code. Show it to your teacher." width={260} height={260} className="size-64 max-w-full" /> : <div className="size-64 animate-pulse rounded-xl bg-line/70" />}
                   </div>
                   <div className="w-full max-w-64"><div className="mb-1 flex justify-between text-xs text-muted"><span>Refreshes automatically</span><span className="tabular-nums" aria-live="off">{left}s</span></div><Bar value={(left / 30) * 100} tone={left < 8 ? "amber" : "blue"} label="Time until the code refreshes" /></div>
@@ -344,11 +344,11 @@ export function StudentMarks() {
   return (
     <>
       <PageHeader title="Marks" subtitle="Only published results appear here." />
-      <div className="grid gap-4 sm:grid-cols-3">
+      <StatGrid className="max-sm:grid-cols-1 sm:grid-cols-3">
         <StatCard icon={BookOpenCheck} label="Overall" value={overall === null ? "—" : `${overall}%`} note={overall === null ? "No marks yet" : `Grade ${gradeFor(overall)}`} tone={overall !== null && overall < 50 ? "red" : "green"} />
         <StatCard icon={ClipboardList} label="Assessments" value={mine.length} note="Published" tone="blue" />
         <StatCard icon={Trophy} label="Subjects" value={subjects.length} note="This semester" tone="violet" />
-      </div>
+      </StatGrid>
       {subjects.map((s) => {
         const list = mine.filter((a) => a.subjectId === s.id);
         return (
@@ -429,11 +429,11 @@ export function StudentPlayground() {
       </PageHeader>
       <Callout tone="info" title="How the score works">{w.attendance}% attendance + {w.academics}% marks + {w.assignments}% assignments. You are ranked once you have {d.settings.minSessions} counted classes, one published assessment and {d.settings.minEnrolledDays} days in your section. Ties are broken by name.</Callout>
       {me.optOutLeaderboard ? <Callout tone="warn">You are hidden from the leaderboard, so you are not ranked.</Callout> : mine ? (
-        <div className="grid gap-4 sm:grid-cols-3">
+        <StatGrid className="max-sm:grid-cols-1 sm:grid-cols-3">
           <StatCard icon={Trophy} label="Your rank" value={mine.rank ? `#${mine.rank}` : "—"} note={mine.rank ? `of ${ranked.length} ranked` : mine.notRankedReason} tone="blue" />
           <StatCard icon={ClipboardCheck} label="Attendance" value={mine.parts.attendance === null ? "—" : `${mine.parts.attendance}%`} tone="green" />
           <StatCard icon={BookOpenCheck} label="Marks · Assignments" value={`${mine.parts.academics ?? "—"} · ${mine.parts.assignments ?? "—"}`} tone="violet" />
-        </div>
+        </StatGrid>
       ) : null}
       <Card>
         <CardHeader title="Leaderboard" />
