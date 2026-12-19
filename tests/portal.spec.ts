@@ -12,7 +12,7 @@ const ACCOUNTS = {
 type R = keyof typeof ACCOUNTS;
 
 async function login(page: Page, role: R) {
-  await page.goto("/");
+  await page.goto(`/login/${role}`);
   await page.getByLabel("Email").fill(ACCOUNTS[role]);
   await page.getByLabel("Password", { exact: true }).fill(PASS);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -23,7 +23,7 @@ const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.
 
 test.describe("login", () => {
   test("rejects bad credentials with one generic message", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/login/student");
     await page.getByLabel("Email").fill("nobody@gunivan.example");
     await page.getByLabel("Password", { exact: true }).fill("wrong-password");
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -31,8 +31,31 @@ test.describe("login", () => {
   });
   test("portal pages redirect to sign in when signed out", async ({ page }) => {
     await page.goto("/student/attendance");
-    await page.waitForURL("**/");
-    await expect(page.getByRole("heading", { name: /Sign in to/ })).toBeVisible();
+    await page.waitForURL("**/login/student");
+    await expect(page.getByRole("heading", { name: "Student sign in" })).toBeVisible();
+  });
+  test("the start page offers four separate sign-ins and each shows only its own demo account", async ({ page }) => {
+    await page.goto("/");
+    for (const r of ["Student", "Teacher", "HOD", "Admin"]) await expect(page.getByRole("link", { name: new RegExp(`^${r} sign in`) })).toBeVisible();
+    await page.getByRole("link", { name: /^Teacher sign in/ }).click();
+    await page.waitForURL("**/login/teacher");
+    await expect(page.getByText("Dr. Meera Iyer")).toBeVisible();
+    await expect(page.getByText("Aarav Mehta")).toHaveCount(0);
+    await expect(page.getByText("Prof. Rajiv Nair")).toHaveCount(0);
+  });
+  test("a teacher account cannot sign in on the student page", async ({ page }) => {
+    await page.goto("/login/student");
+    await page.getByLabel("Email").fill(ACCOUNTS.teacher);
+    await page.getByLabel("Password", { exact: true }).fill(PASS);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page.getByText("Invalid email or password.")).toBeVisible();
+  });
+  test("the app can be installed: manifest and service worker are served", async ({ request }) => {
+    const m = await request.get("/manifest.webmanifest");
+    expect(m.ok()).toBeTruthy();
+    expect((await m.json()).display).toBe("standalone");
+    expect((await request.get("/sw.js")).ok()).toBeTruthy();
+    expect((await request.get("/icons/icon-512.png")).ok()).toBeTruthy();
   });
   test("a student cannot open the admin portal", async ({ page }) => {
     await login(page, "student");

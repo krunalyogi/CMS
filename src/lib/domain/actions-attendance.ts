@@ -5,13 +5,13 @@ import { fail, good, log, need, nid, notify, tx, type Result } from "./core";
 import {
   byId, canTransition, coordinatorOf, currentSectionOf, effectiveStatus, eligibleStudents, enrolledOn, isOverdue, nameOf, recordFor,
 } from "./rules";
-import { MANUAL_REASONS, type AttendanceStatus, type Challenge, type ClassSession, type DemoState, type ManualReason, type User } from "./types";
+import { MANUAL_REASONS, type AttendanceStatus, type Challenge, type ClassSession, type DemoState, type ManualReason, type Role, type User } from "./types";
 
 const subjectNameOf = (d: DemoState, s: ClassSession) => byId(d.subjects, s.subjectId)?.name ?? "class";
 
 /* ───────────── authentication & sessions ───────────── */
 export const auth = {
-  login(email: string, password: string): Result<User> {
+  login(email: string, password: string, role?: Role): Result<User> {
     return tx(
       (d) => {
         const key = email.trim().toLowerCase();
@@ -19,7 +19,7 @@ export const auth = {
         const u = d.users.find((x) => x.email.toLowerCase() === key);
         const okPassword = u ? (d.passwords[u.id] ?? DEMO_PASSWORD) === password : false;
         // One generic message for unknown email, wrong password, suspended or deactivated accounts.
-        if (!u || !okPassword || u.status !== "ACTIVE") {
+        if (!u || !okPassword || u.status !== "ACTIVE" || (role && u.role !== role)) {
           d.failedLogins[key] = (d.failedLogins[key] ?? 0) + 1;
           return fail("INVALID_CREDENTIALS", "Invalid email or password.");
         }

@@ -193,7 +193,7 @@ function UserMenu({ role, me }: { role: Role; me: User }) {
         <div className="absolute right-0 top-12 z-30 w-56 rounded-xl border border-line bg-surface p-1.5 shadow-card">
           <p className="truncate px-3 py-2 text-xs text-muted">{me.email}</p>
           <Link href={hrefOf(role, "profile")} onClick={() => setOpen(false)} className="flex min-h-10 items-center rounded-lg px-3 hover:bg-canvas">Profile & security</Link>
-          <button type="button" onClick={() => { auth.logout(); router.push("/"); }} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-bad hover:bg-canvas">
+          <button type="button" onClick={() => { auth.logout(); router.push(`/login/${role}`); }} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-bad hover:bg-canvas">
             <LogOut aria-hidden className="size-4" /> Sign out
           </button>
         </div>
@@ -256,7 +256,7 @@ function Frame({ role, children }: { role: Role; children: ReactNode }) {
     if (!hydrated) return;
     const s = ensureLoaded();
     const cur = byId(s.users, s.currentUserId);
-    if (!cur || cur.status !== "ACTIVE") router.replace("/");
+    if (!cur || cur.status !== "ACTIVE") router.replace(`/login/${role}`);
     else if (cur.role !== role) router.replace(`/${cur.role}`);
   }, [hydrated, role, router, d.currentUserId, d.users]);
 

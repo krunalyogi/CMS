@@ -1,6 +1,7 @@
 "use client";
 
-import { Eye, EyeOff, GraduationCap, ShieldCheck } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, GraduationCap, ShieldCheck } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { site } from "@/config";
@@ -10,6 +11,7 @@ import { ensureLoaded } from "@/lib/domain/core";
 import { auth } from "@/lib/domain/actions-attendance";
 import { DEMO_PASSWORD } from "@/lib/domain/seed";
 import { byId } from "@/lib/domain/rules";
+import type { Role } from "@/lib/domain/types";
 
 const DEMO = [
   { role: "student", label: "Student", who: "Aarav Mehta", email: "aarav.mehta@gunivan.example" },
@@ -19,7 +21,71 @@ const DEMO = [
 ] as const;
 
 const noop = () => () => {};
-export function LoginView() {
+const BLURB: Record<Role, string> = {
+  student: "Attendance, timetable, marks, assignments and leave.",
+  teacher: "Take attendance, review disputes, marks and assignments.",
+  hod: "Department leave, proxy classes, timetable and people.",
+  admin: "Structure, people, settings and audit across the college.",
+};
+
+function Brand() {
+  return (
+    <section className="hidden flex-col justify-between bg-[#0f1f4d] p-12 text-white lg:flex">
+      <div className="flex items-center gap-3">
+        <span className="grid size-11 place-items-center rounded-xl bg-primary"><GraduationCap aria-hidden className="size-6" /></span>
+        <span className="text-xl font-semibold">{site.product}</span>
+      </div>
+      <div>
+        <h1 className="max-w-md text-4xl font-semibold leading-tight">Attendance you can trust. Records nobody has to chase.</h1>
+        <p className="mt-4 max-w-md text-lg text-white/75">{site.tagline}</p>
+        <ul className="mt-8 space-y-3 text-white/85">
+          {["Device-bound QR check-in, confirmed by the teacher", "Disputes decided by the teacher and class coordinator", "Timetable, leave and proxy classes without clashes", "A fair, transparent Playground leaderboard"].map((t) => (
+            <li key={t} className="flex items-start gap-3"><ShieldCheck aria-hidden className="mt-1 size-4 shrink-0 text-[#7fa6ff]" />{t}</li>
+          ))}
+        </ul>
+      </div>
+      <p className="text-sm text-white/60">{site.college}</p>
+    </section>
+  );
+}
+
+/** Landing page: pick which kind of account you are signing in as. */
+export function RoleChooser() {
+  return (
+    <div className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
+      <Brand />
+      <main id="main" className="flex items-center justify-center px-4 py-10 sm:px-8">
+        <div className="w-full max-w-md space-y-6">
+          <div className="lg:hidden">
+            <span className="mb-3 grid size-11 place-items-center rounded-xl bg-[#0f1f4d] text-white"><GraduationCap aria-hidden className="size-6" /></span>
+          </div>
+          <header>
+            <h1 className="text-2xl font-semibold lg:hidden">{site.product}</h1>
+            <h2 className="text-2xl font-semibold max-lg:mt-1 max-lg:text-lg max-lg:font-medium">Who is signing in?</h2>
+            <p className="mt-1 text-muted">Choose your account type. Each one has its own sign-in.</p>
+          </header>
+          <ul className="space-y-3">
+            {DEMO.map((a) => (
+              <li key={a.role}>
+                <Link href={`/login/${a.role}`} className="flex min-h-16 items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3 transition-colors hover:bg-canvas">
+                  <span className="min-w-0">
+                    <span className="block font-semibold">{a.label} sign in</span>
+                    <span className="block text-[13px] text-muted">{BLURB[a.role]}</span>
+                  </span>
+                  <ArrowRight aria-hidden className="size-4 shrink-0 text-muted" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="text-center text-xs text-muted">{site.demoNote}</p>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+export function LoginView({ role }: { role: Role }) {
+  const demo = DEMO.find((a) => a.role === role)!;
   const router = useRouter();
   const hydrated = useSyncExternalStore(noop, () => true, () => false);
   const [email, setEmail] = useState("");
@@ -32,14 +98,14 @@ export function LoginView() {
     if (!hydrated) return;
     const s = ensureLoaded();
     const me = byId(s.users, s.currentUserId);
-    if (me && me.status === "ACTIVE") router.replace(`/${me.role}`);
-  }, [hydrated, router]);
+    if (me && me.status === "ACTIVE" && me.role === role) router.replace(`/${me.role}`);
+  }, [hydrated, role, router]);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError("");
-    const r = auth.login(email, password);
+    const r = auth.login(email, password, role);
     if (r.ok) router.push(`/${r.data.role}`);
     else {
       setError(r.message);
@@ -49,22 +115,7 @@ export function LoginView() {
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
-      <section className="hidden flex-col justify-between bg-[#0f1f4d] p-12 text-white lg:flex">
-        <div className="flex items-center gap-3">
-          <span className="grid size-11 place-items-center rounded-xl bg-primary"><GraduationCap aria-hidden className="size-6" /></span>
-          <span className="text-xl font-semibold">{site.product}</span>
-        </div>
-        <div>
-          <h1 className="max-w-md text-4xl font-semibold leading-tight">Attendance you can trust. Records nobody has to chase.</h1>
-          <p className="mt-4 max-w-md text-lg text-white/75">{site.tagline}</p>
-          <ul className="mt-8 space-y-3 text-white/85">
-            {["Device-bound QR check-in, confirmed by the teacher", "Disputes decided by the teacher and class coordinator", "Timetable, leave and proxy classes without clashes", "A fair, transparent Playground leaderboard"].map((t) => (
-              <li key={t} className="flex items-start gap-3"><ShieldCheck aria-hidden className="mt-1 size-4 shrink-0 text-[#7fa6ff]" />{t}</li>
-            ))}
-          </ul>
-        </div>
-        <p className="text-sm text-white/60">{site.college}</p>
-      </section>
+      <Brand />
 
       <main id="main" className="flex items-center justify-center px-4 py-10 sm:px-8">
         <div className="w-full max-w-md space-y-6">
@@ -72,8 +123,8 @@ export function LoginView() {
             <span className="mb-3 grid size-11 place-items-center rounded-xl bg-[#0f1f4d] text-white"><GraduationCap aria-hidden className="size-6" /></span>
           </div>
           <header>
-            <h2 className="text-2xl font-semibold">Sign in to {site.product}</h2>
-            <p className="mt-1 text-muted">Use your college email and password.</p>
+            <h1 className="text-2xl font-semibold">{demo.label} sign in</h1>
+            <p className="mt-1 text-muted">Use your college email and password. <Link href="/" className="font-medium text-primary underline">Not a {demo.label.toLowerCase()}?</Link></p>
           </header>
 
           <form onSubmit={submit} className="space-y-4" noValidate>
@@ -93,16 +144,12 @@ export function LoginView() {
           </form>
 
           <section aria-labelledby="demo-h" className="rounded-2xl border border-line bg-surface p-4">
-            <h3 id="demo-h" className="text-[13px] font-semibold">Demo accounts</h3>
-            <p className="mb-3 text-xs text-muted">Pick one to fill the form, then press Sign in. Password for all: <code className="rounded bg-canvas px-1.5 py-0.5 font-mono text-ink">{DEMO_PASSWORD}</code></p>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {DEMO.map((a) => (
-                <button key={a.role} type="button" onClick={() => { setEmail(a.email); setPassword(DEMO_PASSWORD); setError(""); }} className={cx("min-h-14 rounded-xl border px-3 py-2 text-left transition-colors hover:bg-canvas", email === a.email ? "border-primary bg-primary-soft" : "border-line")}>
-                  <span className="block text-[13px] font-semibold">{a.label}</span>
-                  <span className="block truncate text-xs text-muted">{a.who}</span>
-                </button>
-              ))}
-            </div>
+            <h2 id="demo-h" className="text-[13px] font-semibold">Demo {demo.label.toLowerCase()} account</h2>
+            <p className="mb-3 text-xs text-muted">Fill the form with the demo account, then press Sign in. Password: <code className="rounded bg-canvas px-1.5 py-0.5 font-mono text-ink">{DEMO_PASSWORD}</code></p>
+            <button type="button" onClick={() => { setEmail(demo.email); setPassword(DEMO_PASSWORD); setError(""); }} className={cx("min-h-14 w-full rounded-xl border px-3 py-2 text-left transition-colors hover:bg-canvas", email === demo.email ? "border-primary bg-primary-soft" : "border-line")}>
+              <span className="block text-[13px] font-semibold">{demo.who}</span>
+              <span className="block truncate text-xs text-muted">{demo.email}</span>
+            </button>
           </section>
           <p className="text-center text-xs text-muted">{site.demoNote}</p>
         </div>
