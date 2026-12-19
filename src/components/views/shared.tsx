@@ -298,6 +298,7 @@ export function ProfileView({ role }: { role: Role }) {
   const [cur, setCur] = useState("");
   const [next, setNext] = useState("");
   const [again, setAgain] = useState("");
+  const [busy, setBusy] = useState(false);
   const mismatch = again.length > 0 && next !== again;
   const sec = me.role === "student" ? currentSectionOf(d, me.id) : null;
   const rows = useMemo(
@@ -327,17 +328,20 @@ export function ProfileView({ role }: { role: Role }) {
           <CardHeader title="Change password" />
           <form className="space-y-3" onSubmit={async (e) => {
             e.preventDefault();
-            if (!done(auth.changePassword(cur, next))) return;
+            if (next === cur) return toast("Choose a password you have not used before.", "err");
+            setBusy(true);
+            // The attendance server is updated first, so "Password changed" only shows once both agree.
             if (me.role === "student" || me.role === "teacher") {
               const r = await liveApi("password", { role: me.role, current: cur, next });
-              if (!r.ok) toast(`QR check-in still uses your old password: ${r.error}`, "err");
+              if (!r.ok) { setBusy(false); return toast(r.error, "err"); }
             }
-            setCur(""); setNext(""); setAgain("");
+            if (done(auth.changePassword(cur, next))) { setCur(""); setNext(""); setAgain(""); }
+            setBusy(false);
           }}>
             <Field label="Current password"><Input type="password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} /></Field>
             <Field label="New password" hint="At least 10 characters."><Input type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} /></Field>
             <Field label="Repeat new password" error={mismatch ? "The passwords do not match." : undefined}><Input type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} /></Field>
-            <Btn type="submit" disabled={!cur || next.length < 10 || next !== again}>Change password</Btn>
+            <Btn type="submit" disabled={busy || !cur || next.length < 10 || next !== again}>{busy ? "Changing…" : "Change password"}</Btn>
             <p className="text-xs text-muted">Changing your password signs out every other session.</p>
           </form>
         </Card>
